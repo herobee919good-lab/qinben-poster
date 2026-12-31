@@ -2,6 +2,9 @@
 .toolchain/
 node_modules/
 **/node_modules/
+__pycache__/
+**/__pycache__/
+*.py[cod]
 **/.toolchain/
 build/
 **/build/
