@@ -2,7 +2,7 @@
 
 当前 Android APK 直接复用项目根目录的 `亲本画报.html`（五个栏目、毛玻璃主题、双画布 3D/Live、PNG 导出、触摸滑动修复、导入 Worker、拓印单框进度、图库式选择页、批量删除/触摸拖选和主档案去重都在其中），仅在打包时注入保存适配器。下面关于旧「单独亲本画布」派生的记录是历史，已被顶部最新状态覆盖；本地 `leaf3d-app/dist` 仍是旧 v0.4.0，但 v0.6.0 已作为 GitHub Release 发布，根目录安装副本为 `植物亲本画报-v0.6.0.apk`。
 
-**2026-12-31 最新版本（v0.6.0 / versionCode 11）：** 唯一目标为根目录 `D:\ai项目 花柱画报\亲本画报.html`（854,770 字节、16,893 行、SHA-256 `b759b28baaaa2340dbc4fa217889afe3897bda1daf2b8d8b66dd45daab41a025`）；打包网页 857,699 字节、16,972 行、SHA-256 `6597e0ada8d195600e37235c38b506c567b526f3c3c04526513a602a17840e88`。本轮新增 GitHub Releases + Pages 自动更新：Android 启动/回前台时通过 `UpdateManager` 自动检查 Pages `latest.json`，发现更高 versionCode 即进入不可取消的强制更新界面，无手动检查、无稍后；下载走 `DownloadManager` 到应用专用目录，安装前校验文件大小、SHA-256、包名、versionCode 与签名证书，失败删除并拒绝安装；仅新增 `INTERNET`/`REQUEST_INSTALL_PACKAGES` 权限与不导出的 `UpdateFileProvider`；回前台时若画布有未导出内容则推迟到下次冷启动。桌面端顶栏新增「检查更新」，点击后加载 Pages `latest.js`，新版本时提示并下载独立 HTML；Android 构建隐藏该入口。APK：**485,168 字节、v0.6.0 / versionCode 11、SHA-256 `6ac81fd934e1a0c8289fc8e92d742e5433c184ccbc8761d281dfb0bdff634820`**，根目录安装副本 `植物亲本画报-v0.6.0.apk` 与草稿目录同哈希；签名仍为 `c28abf60…8d8b3`。`build-apk.ps1` 默认 v0.6.0/code11/`draft-apk-v0.6.0-from-root`，从 `update-config.json` 注入 Pages 清单地址；`verify_static.py` 默认核对 v0.6.0。测试：清单单测 3/3、桌面更新 13/13、顶栏 17/17、Android 打包 14/14、静态校验通过、预览 46/46、导入 20/20、3D 51/51；P0 仍为 179/187（8 个既有失败）。v0.5.5 及更早版本需手动安装一次 v0.6.0 才能接入更新器；Androidbox 实测记录见根 NOTES。
+**2026-12-31 最新版本（v0.6.0 / versionCode 11）：** 唯一目标为根目录 `D:\ai项目 花柱画报\亲本画报.html`（854,817 字节、16,894 行、SHA-256 `69b032fc91d6d8b895d1cdb902c9fc8546f1988a50113f6fa9c48fc381e68340`）；打包网页 857,746 字节、16,973 行、SHA-256 `248115abcf49d60c1d0bf2c75d7c87b8a0a1b7a991508375f46cacf8c4b525b6`。本轮新增 GitHub Releases + Pages 自动更新：Android 启动/回前台时通过 `UpdateManager` 自动检查 Pages `latest.json`，发现更高 versionCode 即进入不可取消的强制更新界面，无手动检查、无稍后；下载走 `DownloadManager` 到应用专用目录，安装前校验文件大小、SHA-256、包名、versionCode 与签名证书，失败删除并拒绝安装；仅新增 `INTERNET`/`REQUEST_INSTALL_PACKAGES` 权限与不导出的 `UpdateFileProvider`；回前台时若画布有未导出内容则推迟到下次冷启动。桌面端顶栏新增「检查更新」，点击后加载 Pages `latest.js`，新版本时提示并下载独立 HTML；Android 构建隐藏该入口。APK：**485,168 字节、v0.6.0 / versionCode 11、SHA-256 `7ae75b87f579052b990d79d3ed66072ed3815ca5d8fca2d7f5eeefcba72d90f7`**，根目录安装副本 `植物亲本画报-v0.6.0.apk` 即 GitHub Release 官方附件；本地同源草稿 APK SHA-256 为 `47811969a03d5e6c1142c3e589b04c51d909b43c768b85c4b66df1038fd8bf44`（仅构建时间戳不同）。签名仍为 `c28abf60…8d8b3`。`build-apk.ps1` 默认 v0.6.0/code11/`draft-apk-v0.6.0-from-root`，从 `update-config.json` 注入 Pages 清单地址；`verify_static.py` 默认核对 v0.6.0。测试：清单单测 3/3、桌面更新 13/13、顶栏 17/17、Android 打包 14/14、静态校验通过、预览 46/46、导入 20/20、3D 51/51；P0 仍为 179/187（8 个既有失败）。v0.5.5 及更早版本需手动安装一次 v0.6.0 才能接入更新器；Androidbox 实测记录见根 NOTES。
 
 **v0.2.0 已将原来的循环 MP4 导出替换为 Live 图（JPG）导出；v0.3.0 增加 200% 立体强度、1.5 倍自动轻摆幅度和可调光源效果；v0.4.0 将光源改为可自动左右循环的射灯，新增光源大小与 300% 光影强度，并给转色图补上叶片厚度。**
 
@@ -33,9 +33,9 @@
 
 核心哈希（v0.6.0）：
 
-- 根目录成品（桌面与 Android 唯一 UI/功能来源）：854,770 字节，SHA-256 `b759b28baaaa2340dbc4fa217889afe3897bda1daf2b8d8b66dd45daab41a025`
-- 当前 Android 打包 HTML（根目录成品 + 一次适配器注入）：857,699 字节，SHA-256 `6597e0ada8d195600e37235c38b506c567b526f3c3c04526513a602a17840e88`
-- 当前 v0.6.0 APK：485,168 字节，SHA-256 `6ac81fd934e1a0c8289fc8e92d742e5433c184ccbc8761d281dfb0bdff634820`
+- 根目录成品（桌面与 Android 唯一 UI/功能来源）：854,817 字节，SHA-256 `69b032fc91d6d8b895d1cdb902c9fc8546f1988a50113f6fa9c48fc381e68340`
+- 当前 Android 打包 HTML（根目录成品 + 一次适配器注入）：857,746 字节，SHA-256 `248115abcf49d60c1d0bf2c75d7c87b8a0a1b7a991508375f46cacf8c4b525b6`
+- 当前 v0.6.0 APK：485,168 字节，SHA-256 `7ae75b87f579052b990d79d3ed66072ed3815ca5d8fca2d7f5eeefcba72d90f7`
 - 发布 APK v0.4.0：172,932 字节，SHA-256 `033b18e2a34a8770747d2b096da39b353cf98cd23d87cac8fd62a56cf9ab7933`（尚未包含当前 HTML）
 - 调试 APK v0.4.0：172,931 字节，SHA-256 `a64e61e38da9c383adea144a993228a0d2498b08731e79ac37dff9eb5392fcf6`（尚未包含当前 HTML）
 - 历史草稿 APK v0.5.0（未发布）：436,016 字节，SHA-256 `6cc64ddb9e818aca989ebb5c821b852f0fb61f28d64e85a28b851b66d1b438d7`
@@ -77,7 +77,7 @@
 
 ## 怎么用
 
-1. 在桌面 Chrome / Edge 打开 [根目录成品](<..\亲本画报.html>)；如需 Android 本地验收，请安装项目根目录的 [植物亲本画报-v0.5.5.apk](<..\植物亲本画报-v0.5.5.apk>)（与 [草稿 APK](draft-apk-v0.5.5-from-root/qinben-3d-v0.5.5-release.apk) 同哈希）；官方已发布版仍是 [v0.4.0 发布 APK](dist/qinben-3d-v0.4.0-release.apk)（不含当前最新 HTML 改动）。
+1. 在桌面 Chrome / Edge 打开 [根目录成品](<..\亲本画报.html>)；如需 Android，请从 [v0.6.0 GitHub Release](https://github.com/herobee919good-lab/qinben-poster/releases/tag/v0.6.0) 或项目根目录的 [植物亲本画报-v0.6.0.apk](<..\植物亲本画报-v0.6.0.apk>) 安装；本地 `dist` 的 v0.4.0 仅为历史发布包。已装 v0.5.5 时需手动安装一次 v0.6.0，随后由应用强制自动更新。
 2. 在「亲本画布」上传透明底 PNG / WebP 叶片。不透明 JPG 只能按有厚度的相纸处理，界面会提示；没有自动抠图。
 3. 在预览图右下角点击「开启 3D」。预览会按固定参数自动播放经典轻摆；拖动画面可改变视角，点「退出 3D」返回 2D 编辑。没有 3D 强度、厚度或自动轻摆调节项。
 4. 3D 开启后，导出栏出现在编辑内容最末尾；手机上可向下滚动到头，导出栏会贴在滚动区底边。点「导出 Live 图（JPG）」。App 内保存到系统相册 `Pictures/亲本画报3D/`；桌面浏览器下载 JPG。
@@ -155,7 +155,7 @@ node $inspector .\test-artifacts\photo3d-live-android.jpg
 ## 尚未验证 / 已知限制
 
 - v0.2.0–v0.4.0 新导出的 JPG 尚未在真机小红书上发布确认；用户真机确认的是验证素材 `candidate-motion-photo.jpg`，不是这些版本导出的文件。v0.5.5 草稿已在 Androidbox 模拟器完成覆盖安装、3 张照片保留、选择模式/普通图库长按拖选、拖后立即点击与返回键验证；长列表滚动保持和边缘自动滚动由桌面 Chrome 触摸套件验证，尚未在真实手机完成长按拖选手感、真实照片导入耗时/内存、导出、保存、分享/返回键和完整发布链路验证。
-- v0.6.0 的自动更新需在 Androidbox 上用正式 Pages 清单与一个更高 versionCode 的测试包实测强制界面、下载、校验与安装链路；真机自动更新、未知来源权限和厂商 ROM 表现尚未验收。
+- v0.6.0 已通过 GitHub Actions 发布并在 Androidbox Main（Android 16）用正式 Pages 清单与本地 versionCode 10 调试测试包完成实测：强制界面、返回键不可关闭、DownloadManager 下载正式 APK、哈希/版本/签名校验、系统安装器覆盖安装，以及更新前预置的 2 条母本拓印记录保留；官方 v0.6.0 覆盖 v0.5.5 启动日志为 `Loaded HTML build=0.6.0|11 installed=0.6.0|11`。真机自动更新、真实「安装未知应用」设置页面和厂商 ROM 表现尚未验收。
 - Live 图固定 3 秒；当前 HTML 的自动轻摆固定为经典轨迹。
 - 「从相册选图发布」与「从系统分享面板直接发给小红书」是否等价未在真机验证；相册路径是目前推荐的流程。
 - 没有第二账号查看证据，也没有记录用户真机的型号、Android/小红书版本和截图。
@@ -188,4 +188,4 @@ web/photo3d.js、photo3d.css  旧单栏页面历史文件，不再参与 APK 构
 backups/                     改动前备份、旧测试与无效草稿归档
 ```
 
-当前根目录成品的 SHA-256 为 `b759b28baaaa2340dbc4fa217889afe3897bda1daf2b8d8b66dd45daab41a025`（16,893 行、854,770 字节）。后续根目录《亲本画报》继续改动时，重新运行 `web/build_web.py` 即可把最新内容带入 Android 打包页面；不要恢复从旧快照生成 APK。自动更新的发布与回退规则见 [RELEASING.md](../RELEASING.md)。
+当前根目录成品的 SHA-256 为 `69b032fc91d6d8b895d1cdb902c9fc8546f1988a50113f6fa9c48fc381e68340`（16,894 行、854,817 字节）。后续根目录《亲本画报》继续改动时，重新运行 `web/build_web.py` 即可把最新内容带入 Android 打包页面；不要恢复从旧快照生成 APK。自动更新的发布与回退规则见 [RELEASING.md](../RELEASING.md)。

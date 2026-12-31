@@ -11,12 +11,14 @@
 | 项目 | 当前状态 |
 | --- | --- |
 | 成品 | 单文件、可离线打开的 `亲本画报.html` |
-| 文件大小 / 行数 | 854,770 字节 / 16,893 行 |
-| SHA-256 | `b759b28baaaa2340dbc4fa217889afe3897bda1daf2b8d8b66dd45daab41a025` |
+| 文件大小 / 行数 | 854,817 字节 / 16,894 行 |
+| SHA-256 | `69b032fc91d6d8b895d1cdb902c9fc8546f1988a50113f6fa9c48fc381e68340` |
 | 最近主要变更 | GitHub Releases + Pages 自动更新（v0.6.0）：Android 启动/回前台自动检查并强制更新（下载→哈希/版本/签名校验→系统安装器）；桌面端手动「检查更新」并下载新版 HTML；Android 不显示手动检查入口 |
-| Android 包 | v0.6.0 / versionCode 11，根目录 `植物亲本画报-v0.6.0.apk`（与 `leaf3d-app/draft-apk-v0.6.0-from-root/qinben-3d-v0.6.0-release.apk` 同哈希），485,168 字节，SHA-256 `6ac81fd934e1a0c8289fc8e92d742e5433c184ccbc8761d281dfb0bdff634820` |
+| Android 包 | v0.6.0 / versionCode 11，根目录 `植物亲本画报-v0.6.0.apk`（GitHub Release 官方附件），485,168 字节，SHA-256 `7ae75b87f579052b990d79d3ed66072ed3815ca5d8fca2d7f5eeefcba72d90f7` |
+| 线上发布 | GitHub Release `https://github.com/herobee919good-lab/qinben-poster/releases/tag/v0.6.0`；Pages `latest.json` / `latest.js` / `index.html` 已部署；本地同源草稿 APK 哈希 `47811969a03d5e6c1142c3e589b04c51d909b43c768b85c4b66df1038fd8bf44` |
 | 本轮调整前备份 | [backups/update-20261231/](backups/update-20261231/) |
 | 本轮专项复验 | 更新清单单测 **3 / 3**、桌面检查更新 **13 / 13**、顶栏 **17 / 17**、Android 打包页面/保存桥接 **14 / 14**、静态校验全部通过；预览 **46 / 46**、图片导入 **20 / 20**、3D **51 / 51**；完整 P0 仍为 **179 / 187**（8 个既有问题） |
+| Android 强制更新实测 | Androidbox Main（Android 16）：官方 v0.6.0 覆盖 v0.5.5 成功；本地同签名 versionCode 10 测试包预置 2 条拓印后触发正式 Pages 清单，出现不可取消的「需要更新到 v0.6.0」界面，返回键无法关闭；DownloadManager 下载 485,168 字节正式 APK，校验后系统安装器覆盖安装为 versionCode 11（非 debuggable），2 条拓印记录仍在。模拟器默认网络被标为 PARTIAL_CONNECTIVITY 时下载会等待网络验证；关闭测试模拟器的 captive portal 探测并重新连接后完成（真机正常已验证网络不受此影响） |
 | 回归测试状态 | 全量 P0 仍为 **179 / 187**（5 个既有旧删除按钮断言 + 3 个毛玻璃主题后未更新的旧视觉断言）；本轮未改 P0；Android 更新实测记录以 NOTES 为准 |
 
 ---

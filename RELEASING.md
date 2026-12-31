@@ -8,7 +8,7 @@
 
 ## 首次配置
 
-1. 公开仓库需要启用 GitHub Actions 的 Pages 部署（Source 选择 GitHub Actions），工作流为 [.github/workflows/release.yml](.github/workflows/release.yml)。
+1. 公开仓库需要启用 GitHub Actions 的 Pages 部署（Source 选择 GitHub Actions），工作流为 [.github/workflows/release.yml](.github/workflows/release.yml)。`github-pages` 环境的部署分支策略需同时允许 `main` 分支和 `v*` 标签（当前仓库已配置）；否则标签触发的发布会在 deploy 阶段被环境保护规则拒绝。
 2. 在仓库 Secrets 中设置现有签名材料，名称固定为：
    - `ANDROID_KEYSTORE_BASE64`：现有 `leaf3d-app/keystore/leaf3d-release.jks` 的 Base64；
    - `ANDROID_KEYSTORE_PASSWORD`；

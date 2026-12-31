@@ -2,9 +2,9 @@
 
 > 更新日期：2026-12-31（v0.6.0 GitHub Releases + Pages 自动更新；Android 强制更新、桌面手动检查）  
 > 项目目录：`D:\ai项目 花柱画报`（DSH 工作区标题「ai项目 花烛画报」与磁盘目录名不同，目录名不要擅自修改）  
-> 当前网页成品：[亲本画报.html](亲本画报.html)，**854,770 字节、16,893 行**  
-> 网页成品 SHA-256：`b759b28baaaa2340dbc4fa217889afe3897bda1daf2b8d8b66dd45daab41a025`  
-> 当前 Android 包：[植物亲本画报-v0.6.0.apk](植物亲本画报-v0.6.0.apk)（根目录安装副本，与 [草稿 APK](leaf3d-app/draft-apk-v0.6.0-from-root/qinben-3d-v0.6.0-release.apk) 哈希相同），**485,168 字节、v0.6.0 / versionCode 11**，SHA-256 `6ac81fd934e1a0c8289fc8e92d742e5433c184ccbc8761d281dfb0bdff634820`  
+> 当前网页成品：[亲本画报.html](亲本画报.html)，**854,817 字节、16,894 行**  
+> 网页成品 SHA-256：`69b032fc91d6d8b895d1cdb902c9fc8546f1988a50113f6fa9c48fc381e68340`  
+> 当前 Android 包：[植物亲本画报-v0.6.0.apk](植物亲本画报-v0.6.0.apk)（根目录安装副本 = GitHub Release 官方附件），**485,168 字节、v0.6.0 / versionCode 11**，SHA-256 `7ae75b87f579052b990d79d3ed66072ed3815ca5d8fca2d7f5eeefcba72d90f7`；本地同源草稿 APK 因构建时间戳不同，SHA-256 为 `47811969a03d5e6c1142c3e589b04c51d909b43c768b85c4b66df1038fd8bf44`  
 > 更新源：公开仓库 `herobee919good-lab/qinben-poster`；Release `https://github.com/herobee919good-lab/qinben-poster/releases`；Pages `https://herobee919good-lab.github.io/qinben-poster/`  
 > 本地旧发布包：`leaf3d-app/dist/` 仍保留 **v0.4.0** 历史发布，不参与 v0.6.0 的 GitHub 自动更新链路  
 > 当前视觉主题：「轻量分组卡片 + 毛玻璃」  
@@ -20,6 +20,15 @@
 - **发布流水线**：[.github/workflows/release.yml](.github/workflows/release.yml) 在 `v*` 标签推送时校验标签/HTML meta/递增 versionCode/发布说明，运行清单单测、桌面更新测试、顶栏测试、Android 打包测试和静态校验，用 Actions Secrets 中的现有密钥构建签名 APK 并核对证书指纹，创建不可变 GitHub Release（APK、独立 HTML、`SHA256SUMS.txt`），随后部署 Pages（`index.html`、`latest.json`、`latest.js`）。配置与发布步骤见 [RELEASING.md](RELEASING.md)。
 - **当前合同约定**：版本以根 HTML 的 `qinben-app-version`/`qinben-app-version-code` 与标签 `vX.Y.Z` 一致为准；`leaf3d-app/update-config.json` 记录 Release 仓库、Pages 地址和公开签名证书指纹；不要提交 keystore、`keystore.properties`、`.toolchain`、草稿/发布 APK 或测试产物。
 
+**v0.6.0 实际发布验证（2026-12-31）：**
+
+- GitHub Actions run [52974088084](https://github.com/herobee919good-lab/qinben-poster/actions/runs/52974088084) 最终成功：构建/测试/清单生成/创建 Release/Pages 部署均通过。部署标签 `v0.6.0` 前曾在 `github-pages` 环境增加 `v*` tag 分支策略（原仅 main）。
+- GitHub Release `https://github.com/herobee919good-lab/qinben-poster/releases/tag/v0.6.0` 已创建，附件 APK 485,168 字节、官方 SHA-256 `7ae75b87…2d90f7`，独立 HTML 854,817 字节、SHA-256 `69b032fc…e68340`，另有 `SHA256SUMS.txt`。Pages `index.html` 与 Release HTML 字节一致，`latest.json` / `latest.js` 均返回 200，versionCode 11。
+- Androidbox Main（Android 16）：官方 v0.6.0 覆盖 v0.5.5 成功，系统 versionCode 11 / versionName 0.6.0，日志 `Loaded HTML build=0.6.0|11 installed=0.6.0|11`。Android 页面 `#checkUpdateBtn` 计算样式 `display:none`，无手动检查桥接。
+- 强制更新实测：用同签名、更新逻辑相同的本地调试测试包 `versionCode 10`（不发布）预置 2 条母本拓印记录后启动，正式 Pages `latest.json` 触发标题「需要更新到 v0.6.0」的不可取消原生界面（仅「立即更新」，无「稍后」）；按返回键后界面仍在且 MainActivity 保持前台。点击「立即更新」经系统 `DownloadManager` 下载 485,168 字节的正式 APK；网络通过校验后应用显示「更新已下载」并提示哈希/版本/签名校验通过，点「安装更新」→ 系统安装器「Do you want to update this app?」→「Update」。安装后系统 versionCode 11、非 debuggable（官方 Release），随后用同签名调试包检查 IndexedDB：2 条母本拓印记录仍为 2 条，数据保留。强制界面截图 `test-artifacts/update-force-dialog.png`、UI XML `test-artifacts/update-force-dialog-ui.xml`。
+- 模拟器环境注意：默认网络因无法访问 Google 探测服务被 Android 标为 `PARTIAL_CONNECTIVITY`，`DownloadManager` 会等待网络通过验证（应用进度停在「正在下载 0 B」）；在测试模拟器关闭 captive portal 探测并重新连接后网络变为 `VALIDATED`，下载立即完成。真机正常已验证网络不受此影响；应用未另设下载超时，这是后续可优化点。
+- 桌面端真实 Pages 检查：本地 `亲本画报.html` 无网络拦截打开后点击「检查更新」，只请求 `https://herobee919good-lab.github.io/qinben-poster/latest.js?ts=...` 并提示「已是最新版本」，无弹层、无页面错误。新版本提示与下载链接由 `tests/run-update-check.mjs`（13/13）拦截模拟验证。
+
 ## 一、项目概览与当前状态
 
 《植物亲本画报》是一个**单文件、可离线打开**的浏览器海报编辑器，包含「亲本画布」「文案」「背景」「多叶画布」「母本拓印」五个栏目，并在亲本画布和多叶画布上提供 3D 预览与 Live 图导出。
@@ -33,13 +42,14 @@
 
 | 项目 | 当前状态 |
 | --- | --- |
-| 网页成品 | `亲本画报.html`：854,770 字节、16,893 行；SHA-256 `b759b28b…41a025` |
-| Android 打包网页 | `web/leaf3d.html` 与 `android/assets/www/index.html` 字节一致：857,699 字节、16,972 行；SHA-256 `6597e0ada8d195600e37235c38b506c567b526f3c3c04526513a602a17840e88` |
-| 当前 Android 包 | 根目录 `植物亲本画报-v0.6.0.apk` 与 `draft-apk-v0.6.0-from-root/qinben-3d-v0.6.0-release.apk` 字节一致：485,168 字节、v0.6.0 / versionCode 11；SHA-256 `6ac81fd934e1a0c8289fc8e92d742e5433c184ccbc8761d281dfb0bdff634820` |
-| 当前构建元数据 | `draft-apk-v0.6.0-from-root/build-info.json`：1,013 字节，记录源/适配器/网页/APK 哈希、版本、Pages 清单地址与 Release 仓库 |
+| 网页成品 | `亲本画报.html`：854,817 字节、16,894 行；SHA-256 `69b032fc…e68340` |
+| Android 打包网页 | `web/leaf3d.html` 与 `android/assets/www/index.html` 字节一致：857,746 字节、16,973 行；SHA-256 `248115abcf49d60c1d0bf2c75d7c87b8a0a1b7a991508375f46cacf8c4b525b6` |
+| 当前 Android 包（官方 Release / 根目录副本） | `植物亲本画报-v0.6.0.apk`：485,168 字节、v0.6.0 / versionCode 11；SHA-256 `7ae75b87f579052b990d79d3ed66072ed3815ca5d8fca2d7f5eeefcba72d90f7`，与 GitHub Release 附件一致 |
+| 本地同源草稿 APK | `draft-apk-v0.6.0-from-root/qinben-3d-v0.6.0-release.apk`：485,168 字节；SHA-256 `47811969a03d5e6c1142c3e589b04c51d909b43c768b85c4b66df1038fd8bf44`（仅构建时间戳不同） |
+| 当前构建元数据 | `draft-apk-v0.6.0-from-root/build-info.json`：1,013 字节；SHA-256 `90375a90a2df2971f00fcc5d6c8e00ef26b1452be090ec5c761735d66e331157`，记录源/适配器/网页/本地 APK 哈希、版本、Pages 清单地址与 Release 仓库 |
 | 当前适配器 | `leaf3d-app/web/android-adapter.js`：2,884 字节；SHA-256 `9fa68043e16e615b3d1eace0a17eb548788b38ec0453fcce54b35f92e60e67c5`，新增 Android 宿主标记以隐藏桌面检查更新入口 |
-| 当前 Android 验证 | 本地构建、签名与静态校验已通过；Androidbox 强制更新实测待发布后执行 |
-| 发布状态 | v0.6.0 通过 GitHub Release + Pages 发布；Android 自动强制更新、桌面手动检查；`leaf3d-app/dist` 的本地 v0.4.0 历史包保持不变 |
+| 当前 Android 验证 | Androidbox Main（Android 16）已完成官方 v0.6.0 覆盖 v0.5.5、强制更新界面、返回键不可关闭、DownloadManager 下载、系统安装器覆盖安装与 IndexedDB 数据保留验证；模拟器最终已安装官方 v0.6.0（验收后停止） |
+| 发布状态 | v0.6.0 通过 GitHub Release + Pages 发布；Actions run 52974088084 成功；Android 自动强制更新、桌面手动检查；`leaf3d-app/dist` 的本地 v0.4.0 历史包保持不变；真机未验收 |
 
 **APK 身份提醒：** 当前唯一验收包是 **v0.6.0 / versionCode 11 / 根目录 `植物亲本画报-v0.6.0.apk`**（与草稿目录同名哈希）。v0.5.5 及更早旧草稿仅作历史/回退；v0.5.5 没有更新器，必须手动安装一次 v0.6.0 才能接入强制更新。旧草稿不得误装为当前版。
 
@@ -54,7 +64,7 @@
 - **尚未执行**：曾提出「升级为 v0.5.6 / versionCode 11、换新文件名重新打包」的纯版本方案，用户未批准该计划，当前**没有**修改 HTML、构建脚本或测试，也没有生成或交付 v0.5.6。根目录仍为 v0.5.5。
 - **用户侧确认方法**：只安装最新消息的 `植物亲本画报-v0.5.5.apk`，安装器界面应先显示 **0.5.5**；如仍显示 0.5.4，请取消并删除手机下载目录里的旧包，或提供安装器截图/文件名排查。覆盖安装即可，不要卸载旧 App（会清掉本机 LOGO 与拓印数据）。若 v0.5.5 安装器仍显示 0.5.4，则说明手机选中的仍是旧文件，不是当前包。
 
-### 当前验证结果
+### 上一轮 v0.5.5 验证结果（历史记录，v0.6.0 见顶部新增验证）
 
 | 项目 | 当前结果 |
 | --- | --- |
