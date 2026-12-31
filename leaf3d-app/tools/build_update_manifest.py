@@ -15,8 +15,8 @@ from urllib.parse import quote
 
 
 APP_ID = "com.jiawei.qinben3d"
-VERSION_RE = re.compile(r'^<meta name="qinben-app-version" content="(\d+\.\d+\.\d+)">$', re.M)
-CODE_RE = re.compile(r'^<meta name="qinben-app-version-code" content="(\d+)">$', re.M)
+VERSION_RE = re.compile(r'^\s*<meta name="qinben-app-version" content="(\d+\.\d+\.\d+)">\s*$', re.M)
+CODE_RE = re.compile(r'^\s*<meta name="qinben-app-version-code" content="(\d+)">\s*$', re.M)
 FEED_RE = re.compile(r'<meta name="qinben-update-feed" content="([^"]+)">')
 REPO_RE = re.compile(r'<meta name="qinben-update-repo" content="([^"]+)">')
 

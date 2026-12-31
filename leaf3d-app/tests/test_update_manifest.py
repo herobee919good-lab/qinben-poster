@@ -26,10 +26,10 @@ class UpdateManifestTests(unittest.TestCase):
         source = tmp / "亲本画报.html"
         source.write_text(
             '<html><head>\n'
-            f'<meta name="qinben-app-version" content="{version}">\n'
-            f'<meta name="qinben-app-version-code" content="{code}">\n'
-            '<meta name="qinben-update-repo" content="example/qinben-poster">\n'
-            '<meta name="qinben-update-feed" content="https://example.github.io/qinben-poster/latest.js">\n'
+            f'  <meta name="qinben-app-version" content="{version}">\n'
+            f'  <meta name="qinben-app-version-code" content="{code}">\n'
+            '  <meta name="qinben-update-repo" content="example/qinben-poster">\n'
+            '  <meta name="qinben-update-feed" content="https://example.github.io/qinben-poster/latest.js">\n'
             '</head><body>植物亲本画报</body></html>\n',
             encoding="utf-8",
         )
