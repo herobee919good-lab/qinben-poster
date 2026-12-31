@@ -348,19 +348,24 @@ async function main() {
     scenarioBody = scriptFor(manifest());
     await clickCheck();
     await waitDialog(true);
-    await evaluate(`document.getElementById('updateDialogDownload').click()`);
-    await waitToast(/已开始下载新版 HTML/);
-    const downloadState = await evaluate(`({
-      clicks: window.__downloadClicks,
-      dialogOpen: document.getElementById('updateDialog').open,
-      toast: document.getElementById('toast').textContent.trim()
-    })`);
+    const downloadState = await evaluate(`(() => {
+      document.getElementById('updateDialogDownload').click();
+      const toast = document.getElementById('toast');
+      return {
+        clicks: window.__downloadClicks,
+        dialogOpen: document.getElementById('updateDialog').open,
+        toast: toast.textContent.trim(),
+        toastVisible: toast.classList.contains('is-visible'),
+        toastKind: toast.dataset.kind || ''
+      };
+    })()`);
     METRICS.download = downloadState;
     check('点击下载只触发 GitHub Release HTML 链接并关闭弹层',
       downloadState.clicks.length === 1
         && downloadState.clicks[0].href === manifest().html.url
         && downloadState.clicks[0].download === '亲本画报-v0.7.0.html'
         && downloadState.dialogOpen === false
+        && downloadState.toastVisible && downloadState.toastKind === 'info'
         && downloadState.toast.includes('请先导出当前海报'),
       JSON.stringify(downloadState));
 
