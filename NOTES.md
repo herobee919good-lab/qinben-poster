@@ -14,7 +14,7 @@
 ## v0.6.0：GitHub Releases + Pages 自动更新
 
 - **Android 强制更新**：`MainActivity` 在启动/回到前台时接入 `UpdateManager`，读取 Pages 的 `latest.json`；`versionCode` 更高即进入不可取消的「需要更新」原生界面，无手动检查入口、无「稍后」。下载走系统 `DownloadManager` 到应用专用目录；安装前核对文件大小、SHA-256、包名、versionCode 与 APK 签名证书是否与已安装应用一致，任一失败即删除并拒绝安装。凭据不足时引导开启「安装未知应用」权限；取消系统安装后仍停在强制入口，不能继续旧版。为保护未导出的画布，若回到前台时检测到仍有内容，则强制入口推迟到下一次冷启动。强制版本持久化到 SharedPreferences，断网/重启旧版不能绕过；用户仍可退出 App。
-- **权限/组件**：Manifest 仅新增 `INTERNET` 和 `REQUEST_INSTALL_PACKAGES`，不申请存储/相册权限；新增只读、`exported=false` 的 `UpdateFileProvider`（authority `com.jiawei.qinben3d.updates`）把应用专用更新目录中的目标 APK 临时授权给系统安装器。`UpdateManager` 下载成功通知不展示完成通知，避免绕过应用内哈希/签名校验直接打开安装器。
+- **权限/组件**：Manifest 仅新增 `INTERNET` 和 `REQUEST_INSTALL_PACKAGES`，不申请存储/相册权限；新增只读、`exported=false` 的 `UpdateFileProvider`（authority `com.jiawei.qinben3d.updates`）把应用专用更新目录中的目标 APK 临时授权给系统安装器。`UpdateManager` 使用 `DownloadManager.VISIBILITY_VISIBLE` 且 `setVisibleInDownloadsUi(false)`：下载中可见进度通知，完成后不保留可直接打开安装器的完成通知，避免绕过应用内哈希/签名校验。
 - **桌面端**：顶栏新增「检查更新」（`#checkUpdateBtn`），仅在点击时加载 Pages `latest.js`，校验 schema/appId/versionCode/Release URL 后展示纯文本更新说明与下载按钮；本地 HTML 不能自我替换，下载后需覆盖原文件并使用同一浏览器保留本机 LOGO/拓印。Android 页面通过 `.is-android-host` 隐藏该入口，适配器不提供手动检查桥接。页面加载时不发起网络请求。
 - **安全边界**：Android 下载清单/APK 只接受 HTTPS Pages 与 `github.com/herobee919good-lab/qinben-poster/releases/download/...`；桌面和 Android 都校验更新清单字段；APK 最终仍由 Android 系统安装器确认签名并覆盖安装，不卸载应用、不清 IndexedDB。旧版 v0.5.5 不含更新器，需手动安装一次 v0.6.0，之后才能自动强制升级。
 - **发布流水线**：[.github/workflows/release.yml](.github/workflows/release.yml) 在 `v*` 标签推送时校验标签/HTML meta/递增 versionCode/发布说明，运行清单单测、桌面更新测试、顶栏测试、Android 打包测试和静态校验，用 Actions Secrets 中的现有密钥构建签名 APK 并核对证书指纹，创建不可变 GitHub Release（APK、独立 HTML、`SHA256SUMS.txt`），随后部署 Pages（`index.html`、`latest.json`、`latest.js`）。配置与发布步骤见 [RELEASING.md](RELEASING.md)。
@@ -51,17 +51,17 @@
 | 当前 Android 验证 | Androidbox Main（Android 16）已完成官方 v0.6.0 覆盖 v0.5.5、强制更新界面、返回键不可关闭、DownloadManager 下载、系统安装器覆盖安装与 IndexedDB 数据保留验证；模拟器最终已安装官方 v0.6.0（验收后停止） |
 | 发布状态 | v0.6.0 通过 GitHub Release + Pages 发布；Actions run 52974088084 成功；Android 自动强制更新、桌面手动检查；`leaf3d-app/dist` 的本地 v0.4.0 历史包保持不变；真机未验收 |
 
-**APK 身份提醒：** 当前唯一验收包是 **v0.6.0 / versionCode 11 / 根目录 `植物亲本画报-v0.6.0.apk`**（与草稿目录同名哈希）。v0.5.5 及更早旧草稿仅作历史/回退；v0.5.5 没有更新器，必须手动安装一次 v0.6.0 才能接入强制更新。旧草稿不得误装为当前版。
+**APK 身份提醒：** 当前唯一官方发布包是 **v0.6.0 / versionCode 11 / 根目录 `植物亲本画报-v0.6.0.apk`**，与 GitHub Release 附件一致（SHA-256 `7ae75b87…2d90f7`）；本地同源草稿 APK 仅用于构建验证，因构建时间戳不同哈希为 `47811969…8bf44`。v0.5.5 及更早旧草稿仅作历史/回退；v0.5.5 没有更新器，必须手动安装一次 v0.6.0 才能接入强制更新。旧草稿不得误装为当前版。
 
 **构建脚本状态：** `build-apk.ps1` 默认 `-VersionName 0.6.0 -VersionCode 11 -OutputDir draft-apk-v0.6.0-from-root`，始终读取根目录 `亲本画报.html`、打印并校验源绝对路径与构建前后哈希；构建时强制校验页面 `<meta name="qinben-app-version/code">` 与参数一致，读取 `update-config.json` 生成 `UpdateConfig.java` 注入 Pages 清单地址与 Release 仓库，并可用 `-UpdateManifestUrl` 覆盖；成功后将 `build/base-unsigned.apk`/`base-aligned.apk` 中间包清理。脚本以 **UTF-8 BOM** 保存。`verify_static.py` 默认核对 v0.6.0 草稿。
 
-### 用户安装反馈：安装器仍显示 0.5.4（2026-12-31，未改代码）
+### 历史记录：安装器仍显示 0.5.4（v0.5.5 阶段，已由 v0.6.0 更新器替代）
 
 - **用户反馈**：安装 APK 后安装器界面仍显示 **0.5.4**。追问确认：看到版本的位置是「安装器界面」；实际点击的文件名「不确定/其他」；安装结果「没注意或不确定」。
-- **当前产物复核**：根目录只有一份 `植物亲本画报-v0.5.5.apk`（468,785 字节、SHA-256 `652EBF69C8C40B0E399EE14574CE13E2889AAC44EA63317E1A45FC229C1CEDEC`），`aapt2 dump badging` 读出 `package='com.jiawei.qinben3d' versionCode='10' versionName='0.5.5'`；草稿目录 `qinben-3d-v0.5.5-release.apk` 与根目录副本哈希一致。旧 v0.5.4 包（468,784 字节、versionName 0.5.4 / versionCode 9）只存在于 `leaf3d-app/backups/apk-history/`（草稿目录与 `植物亲本画报-v0.5.4.apk` 两份）。
+- **当时产物复核**：根目录当时只有一份 `植物亲本画报-v0.5.5.apk`（468,785 字节、SHA-256 `652EBF69C8C40B0E399EE14574CE13E2889AAC44EA63317E1A45FC229C1CEDEC`），`aapt2 dump badging` 读出 `package='com.jiawei.qinben3d' versionCode='10' versionName='0.5.5'`；草稿目录 `qinben-3d-v0.5.5-release.apk` 与根目录副本哈希一致。旧 v0.5.4 包（468,784 字节、versionName 0.5.4 / versionCode 9）只存在于 `leaf3d-app/backups/apk-history/`（草稿目录与 `植物亲本画报-v0.5.4.apk` 两份）。
 - **结论**：安装器页面显示的是所选 APK 的 Manifest `versionName`。本次显示 0.5.4，说明当时选中的是旧 v0.5.4 包，不是当前的 v0.5.5 包；v0.5.5 文件本身版本正确。
 - **已排查**：电脑 `Downloads`、`Desktop`、`Documents`、`OneDrive` 等用户目录未发现近期 qinben/亲本 APK 副本；旧包可能来自手机「下载」目录中的旧文件，或聊天记录里之前的 v0.5.4 文件卡片。
-- **尚未执行**：曾提出「升级为 v0.5.6 / versionCode 11、换新文件名重新打包」的纯版本方案，用户未批准该计划，当前**没有**修改 HTML、构建脚本或测试，也没有生成或交付 v0.5.6。根目录仍为 v0.5.5。
+- **后续**：当时提出的 v0.5.6 纯版本方案未执行；随后用户改为要求 GitHub 自动更新并批准 v0.6.0 / versionCode 11，自动更新器现已上线，旧安装器误选旧包的问题由自动更新链路消除。
 - **用户侧确认方法**：只安装最新消息的 `植物亲本画报-v0.5.5.apk`，安装器界面应先显示 **0.5.5**；如仍显示 0.5.4，请取消并删除手机下载目录里的旧包，或提供安装器截图/文件名排查。覆盖安装即可，不要卸载旧 App（会清掉本机 LOGO 与拓印数据）。若 v0.5.5 安装器仍显示 0.5.4，则说明手机选中的仍是旧文件，不是当前包。
 
 ### 上一轮 v0.5.5 验证结果（历史记录，v0.6.0 见顶部新增验证）
@@ -82,14 +82,14 @@
 | 页面错误 / 控制台错误 / 外部请求 | 当前定向套件中为 0（Android 保存失败用例排除模拟的预期失败日志） |
 | 真实手机 / 小红书发布验收 | **当前 v0.5.5 完整版尚未完成** |
 
-以上为最近一轮结果。本轮修改了根目录成品、测试脚本、构建脚本默认版本；未发布、未覆盖 `dist`。
+以上为 v0.5.5 阶段的历史验证结果，不代表 v0.6.0；当前结果以顶部 v0.6.0 验证与 `RELEASING.md` 为准。本地 `dist` 的 v0.4.0 历史包未改动。
 
 ## 二、现在已实现的功能
 
 ### 1. 全局界面、输入与手势
 
 - 预览随窗口尺寸自适应；当前无横向溢出。顶部只显示中文主标题「植物亲本画报」；英文副标题及 `.brand-sub` 已删除。
-- **长按 UI 文字不选中**；输入框/textarea/select/contenteditable 保持可选、可编辑。顶栏右上角 `#feedbackSponsorBtn` 点击复制微信号 `jiawei95m`，提示「已复制微信账号」，失败走 `execCommand` 回退，不弹窗、不跳外链。
+- **长按 UI 文字不选中**；输入框/textarea/select/contenteditable 保持可选、可编辑。顶栏右侧操作区包含桌面端 `#checkUpdateBtn`「检查更新」与 `#feedbackSponsorBtn`「反馈·赞助」（Android 通过 `.is-android-host` 隐藏前者）；点击反馈按钮复制微信号 `jiawei95m`，提示「已复制微信账号」，失败走 `execCommand` 回退，不弹窗、不跳外链。
 - **五栏目左右滑动切换（本轮重做触摸路径）**：
   - 触摸使用独立 `touchstart/touchmove/touchend/touchcancel` 路径（`window` 捕获阶段，`touchmove` 为非被动监听）；鼠标/触控笔继续使用原 pointer 路径。
   - 触摸识别距离 **12 CSS px**、鼠标仍为 18px，横向占优条件 `|dx| > |dy| × 1.2`。达到阈值并锁定横向后立即切栏，并在余下触摸移动中 `preventDefault()`，防止 Android WebView 先把斜向手势接管为 `pan-y` 滚动而发出 `pointercancel`。
@@ -156,24 +156,25 @@
 - 普通导出固定 1440 × 2560 PNG（`hzhb<时间>.png`），当前画布；支持 File System Access 目录直存与下载回退。
 - Live 图固定 1080 × 1920 JPG（`hzhb3d<时间>.jpg`），普通浏览器下载。
 - 根目录可选宿主钩子 `window.QinbenHost.saveBlob(blob, fileName)`；Android 适配器提供分块保存、失败 abort、返回键内容保护 `QinbenPosterHasContent`；PNG 保存到 `Pictures/亲本画报/`，Live JPG 到 `Pictures/亲本画报3D/`。
-- 物理/手势返回键先调 `window.QinbenHandleBack()`：依次消费删除确认框、图片来源/选择弹层、母本拓印图库/选择模式/详情、放大预览；没有弹层时才走内容保护退出确认。
-- 持久化仍只有：自定义 LOGO、母本拓印菜单/照片、导出文件夹句柄；整张海报、文案、背景、3D 状态不自动保存。
+- 物理/手势返回键先调 `window.QinbenHandleBack()`：依次消费更新弹层、删除确认框、图片来源/选择弹层、母本拓印图库/选择模式/详情、放大预览；没有弹层时才走内容保护退出确认。Android 的强制更新界面是原生 AlertDialog，由系统返回键规则处理且不可取消。
+- 用户数据持久化仍只有：自定义 LOGO、母本拓印菜单/照片、导出文件夹句柄；整张海报、文案、背景、3D 状态不自动保存。自动更新新增的 `qinben_updates` SharedPreferences（强制版本、下载任务状态）与应用专用目录中的更新 APK 不属于用户作品数据，更新安装后清理。
 
 ### 10. 视觉主题：轻量分组卡片 + 毛玻璃
 
 - 暖纸底 `#f1eee9`；顶栏/控制台/卡片/工具胶囊/导出栏/弹层/Toast 分别使用毛玻璃层；主绿 `#256b48`、深绿 `#1b5137`、危险红 `#b3412f`。
 - **层叠硬约束**：`.app` 不得加入 `isolation`、`transform`、`filter`、`perspective` 等会建立层叠上下文或包含块的属性；fixed 的 `.stage.is-preview-expanded`（z-index 80）必须位于根层级、`.app` 外的 `#previewBackdrop`（z-index 70）之上；不得恢复 `.app::before/.app::after` 负 z-index 柔光。
 
-### 11. App 图标、应用名与 Android 打包
+### 11. App 图标、应用名、Android 打包与自动更新
 
 - 图标套件 `LOGO-AppIcon/` 与 ZIP 保持；桌面 HTML 内嵌 favicon / apple-touch-icon；应用名「植物亲本画报」。
-- 包名 `com.jiawei.qinben3d`，minSdk 29、targetSdk 36、无权限；签名密钥/TAG/UA 未变。
+- 包名 `com.jiawei.qinben3d`，minSdk 29、targetSdk 36；Manifest 只声明 `INTERNET` 与 `REQUEST_INSTALL_PACKAGES`，不申请存储/相册权限；签名密钥/TAG/UA 未变。
 - **Android 当前唯一网页来源是根目录 `亲本画报.html`**。`web/build_web.py` 二进制读取并在唯一 `</body>` 前注入一次 `web/android-adapter.js`，输出 `web/leaf3d.html` 与 `android/assets/www/index.html`（字节一致）。
-- `leaf3d-app/dist` 仍为 v0.4.0；v0.5.5 仅为草稿。
-- `build-apk.ps1` 支持 `-VersionName/-VersionCode/-OutputDir/-DebugBuild/-SkipWeb`，默认输出 v0.5.5/code10 到新草稿目录，默认不写 `dist`；打包时校验页面 meta 版本与参数一致，成功签名后清理 `build/base-unsigned.apk`、`build/base-aligned.apk` 中间包。
+- `leaf3d-app/dist` 仍为本地历史 v0.4.0，不参与 GitHub 自动更新；当前官方版本是 GitHub Release `v0.6.0` / code11。
+- `build-apk.ps1` 支持 `-VersionName/-VersionCode/-OutputDir/-UpdateManifestUrl/-DebugBuild/-SkipWeb`，默认输出 v0.6.0/code11 到 `draft-apk-v0.6.0-from-root`，默认不写 `dist`；读取 `update-config.json` 生成 `UpdateConfig.java` 注入 Pages `latest.json` 地址与 Release 仓库，打包时校验页面 meta 版本与参数一致，成功签名后清理 `build/base-unsigned.apk`、`build/base-aligned.apk` 中间包；脚本保持 UTF-8 BOM。
 - **WebView 当前资源保证**：`MainActivity` 设 `LOAD_NO_CACHE`，启动 `loadUrl` 前 `clearCache(true)`（仅清资源缓存，不清 IndexedDB/localStorage/LOGO/拓印档案），并在 `shouldInterceptRequest` 对 `file:///android_asset/www/index.html` 直接返回当前 APK 的 `assets/www/index.html` 流；安装新包后不会继续显示 WebView 缓存的旧 HTML。
-- **版本身份**：根 HTML 的 `<meta name="qinben-app-version" content="0.5.5">` 与 `<meta name="qinben-app-version-code" content="10">`；`onPageFinished` 读取 meta 并输出 `Loaded HTML build=0.5.5|10 installed=0.5.5|10`，不一致时 logcat 报错并提示「页面版本与安装包不一致，请重新安装最新 APK」。正常匹配时无新增可见提示。
-- **旧草稿归档**：v0.5.0–v0.5.4 草稿 APK 已移入 `leaf3d-app/backups/apk-history/`；活跃草稿目录只保留 `draft-apk-v0.5.5-from-root/`；根目录另有唯一安装副本 `植物亲本画报-v0.5.5.apk`（与草稿 APK 同哈希）。`dist` 保持 22 个文件未动。
+- **版本身份**：根 HTML 的 `<meta name="qinben-app-version" content="0.6.0">` 与 `<meta name="qinben-app-version-code" content="11">`；`onPageFinished` 读取 meta 并输出 `Loaded HTML build=0.6.0|11 installed=0.6.0|11`，不一致时 logcat 报错并提示「页面版本与安装包不一致，请重新安装最新 APK」。正常匹配时无新增可见提示。
+- **自动更新组件**：`UpdateManager` 负责 Pages 清单检查、版本节流、强制更新原生界面、DownloadManager 下载与进度轮询、安装前大小/SHA-256/包名/versionCode/签名证书校验、系统安装器拉起与权限引导；`UpdateFileProvider`（`exported=false`、`grantUriPermissions=true`）只读暴露应用专用更新目录中的 `qinben-update-<versionCode>.apk`。更新成功由系统覆盖安装并保留应用数据；`v0.5.5` 及更早版本无更新器，需先手动安装一次 v0.6.0。
+- **发布关系**：v0.5.0–v0.5.4 旧草稿 APK 已归档 `leaf3d-app/backups/apk-history/`；本地活跃草稿目录为 `draft-apk-v0.6.0-from-root/`，根目录 `植物亲本画报-v0.6.0.apk` 为 GitHub Release 官方附件的安装副本；`植物亲本画报-v0.5.5.apk` 保留作旧版历史对照。
 
 ### 12. 图片导入性能与去底/紧裁（本轮改为 Worker 优先）
 
@@ -335,10 +336,10 @@ node tests/bench-import.mjs --label=after-main --runs=3 --large=1 --runner=main
 
 ### 5. 3D、Live 图与 Android 发布
 
-- **真实照片、真实手机、小红书发布链路尚未验收 v0.5.5**：未在真机完成「打开→五栏目/3D→导出 PNG/Live→发布→重进播放」闭环。
-- Android v0.5.5 在 Androidbox 完成覆盖安装、3 张照片保留、选择模式拖选、拖后立即点击、普通图库长按起拖、返回键验证；原生 MediaStore 写入、相册目录显示、真实 WebView H.264 编码、文件选择器取消路径、真实手机上的长按拖选手感与边缘自动滚动、返回手势、48MP/多张导入内存峰值仍需真机确认。长列表滚动保持与自动滚动由桌面 Chrome 触摸模拟验证。
+- **真实照片、真实手机、小红书发布链路尚未验收 v0.6.0**：未在真机完成「打开→五栏目/3D→导出 PNG/Live→发布→重进播放」闭环；v0.6.0 的自动检查、强制界面、下载、系统安装与数据保留已在 Androidbox Main（Android 16）验证，官方 v0.6.0 覆盖 v0.5.5 也已验证，但真实「安装未知应用」系统设置页手工操作、厂商 ROM 差异和真机下载/重启场景尚未验收。
+- Android v0.5.5 的历史模拟器验证（3 张照片保留、选择模式拖选、拖后立即点击、普通图库长按起拖、返回键）仍有效；原生 MediaStore 写入、相册目录显示、真实 WebView H.264 编码、文件选择器取消路径、真实手机上的长按拖选手感与边缘自动滚动、返回手势、48MP/多张导入内存峰值仍需真机确认。长列表滚动保持与自动滚动由桌面 Chrome 触摸模拟验证。
 - 放大预览返回键钩子与静态核对通过，真机物理/手势返回未实测。
-- `dist` 发布包仍是 v0.4.0（旧单页），不含当前五栏目/毛玻璃/导入 Worker/拓印管理增强；v0.5.5 未发布、未交付正式版。
+- 本地 `leaf3d-app/dist` 仍是 v0.4.0 历史发布包（旧单页），不含当前五栏目/毛玻璃/导入 Worker/拓印管理增强；当前正式交付走 GitHub Release `v0.6.0` 与 Pages，不再以本地 `dist` 作为最新版。
 - Live 依赖 WebCodecs H.264/MediaRecorder；旧 WebView 或低端机可能不支持，不支持时明确报错；Android PNG 保存到 `Pictures/亲本画报/`、Live JPG 到 `Pictures/亲本画报3D/`，各移动浏览器下载位置未统一验收。
 - 多叶 3D 大量照片无压力数据；3D 参数固定；工具胶囊在窄尺寸可能覆盖海报右下角一小块，已验证可点可见。
 
@@ -349,10 +350,10 @@ node tests/bench-import.mjs --label=after-main --runs=3 --large=1 --runner=main
 - 单张图片上限 48MB；普通素材长边约 2400px，多叶/LOGO 约 1600px，拓印主图 1600px、缩略图 360px。多叶无硬上限，无批量队列。
 - 去底只处理真实透明通道；完全不透明仅四周均匀近白纯底裁留白；矩形白底、棋盘格画进 RGB 无法识别。
 - P0 仍有 8 个已知失败（5 个旧多叶删除按钮断言 + 3 个旧毛玻璃视觉断言），不得写成全绿或放宽断言掩盖。
-- 自动化缺口：真实文件选择器取消/多选、拓印 v5 迁移全链路、LOGO 本地恢复、大量多叶、真实手机手势/软键盘/返回键、系统剪贴板/execCommand、Android 原生相册写入/分享、Worker 真机耗时与内存。Android 保存桥接 13/13 是浏览器模拟原生桥接，不是 Android 实机写入。
-- 项目不是 Git 仓库，无提交级回滚/CI；回退依赖备份与文档。成品是单文件约 1.66 万行 HTML，内嵌长 LOGO base64，不能用会整文件重写/格式化 `embeddedLogoData` 的工具；改前先备份。
+- 自动化缺口：真实文件选择器取消/多选、拓印 v5 迁移全链路、LOGO 本地恢复、大量多叶、真实手机手势/软键盘/返回键、系统剪贴板/execCommand、Android 原生相册写入/分享、Worker 真机耗时与内存；更新器方面未自动覆盖真实「安装未知应用」设置页、下载失败/取消安装/哈希或签名不匹配的实机负向路径。Android 保存桥接 14/14 是浏览器模拟原生桥接，不是 Android 实机写入。
+- 项目现已是公开 Git/GitHub 仓库（`herobee919good-lab/qinben-poster`），有 GitHub Actions 发布流水线；keystore、APK、备份、`.toolchain` 与测试产物仍只保留本地或被忽略，回退可看 Git 历史与 `backups/`。成品是单文件约 1.69 万行 HTML，内嵌长 LOGO base64，不能用会整文件重写/格式化 `embeddedLogoData` 的工具；改前先备份。
 - `apksigner verify` 的 v4 校验需设置 `JAVA_HOME` 到 `.toolchain\jdk\jdk-17.0.21.1+2`；构建脚本会自行寻找，独立命令不会。
-- `verify_static.py` 默认核对 v0.5.5 草稿；若改默认输出路径需同步更新文档/脚本。
+- `verify_static.py` 默认核对 v0.6.0 草稿；若改默认输出路径需同步更新文档/脚本。
 - Worker 源码组装、`OffscreenCanvas.convertToBlob`、ImageBitmap 直接作为 `displayCanvas` 属于本轮新维护点；后续改导入函数时需保持顶层函数声明或同步调整 Worker 组装，并跑 `run-import-pipeline.mjs` 的 Worker/主线程双路径。
 
 ### 7. 图标与 Web manifest
@@ -365,20 +366,20 @@ node tests/bench-import.mjs --label=after-main --runs=3 --large=1 --runner=main
 
 | 优先级 | 方向 | 具体工作 | 验收目标 |
 | --- | --- | --- | --- |
-| P0 | 真实 Android 验收与发布决策 | 在真实手机安装 v0.5.5（根目录安装包），检查启动、五栏目/毛玻璃、长按不选中、横向/略斜向触摸切栏与竖向滚动、背景横幅、拓印单框进度/弹窗进度、返回键分层关闭、图库式选择页、批量选择与长按拖选/拖后立即点击/边缘自动滚动/删除、去重提示、图片选择（含取消/多选）、PNG/Live 保存到相册、3D 编码、真实照片导入耗时/内存/卡顿、自定义背景耗时、反馈剪贴板；再走小红书发布重播。 | 真机主流程、手势、导入性能与保存通过；用户明确决定是否发布；未批准前 `dist` 保持 v0.4.0。 |
+| P0 | 真实 Android 验收 | 在真实手机先手动安装一次 v0.6.0，验证启动、五栏目/毛玻璃、长按不选中、横向/略斜向触摸切栏与竖向滚动、背景横幅、拓印单框/弹窗进度、返回键分层关闭、批量拖选/拖后立即点击/去重、图片选择（含取消/多选）、PNG/Live 保存、3D 编码、导入耗时/内存、反馈剪贴板；再用本地测试包或下一版本验证自动强制更新、未知来源授权设置页、下载失败与取消安装路径；最后走小红书发布重播。 | 真机首装和后续强制更新闭环通过；下载网络验证场景有可理解提示；未获新授权不覆盖本地 `dist` v0.4.0。 |
 | P0 | 图片导入性能真机定位 | 用 debug APK + WebView 远程调试采集 `QinbenImportTimings` 的 decode/analyze/encode/save 与主线程长任务；针对真机占比优化（硬件解码/Worker 并行/PNG 编码策略），不改变裁切与存储契约。 | 真机总耗时目标重新校准并达成；UI 不长时间冻结；Worker 回退可控。 |
 | P0 | 整理 P0 测试基线 | 与用户确认并修正 5 个旧多叶删除断言与 3 个主题视觉断言；把 preview/import/custom-bg/topbar 等新稳定回归纳入清晰基线。 | 根目录 P0 与 3D 套件对当前实现无已知过期断言。 |
-| P0 | Android 构建工程化收尾 | 把 `.idsig` v4 签名核验与完整签名检查纳入自动校验；固定正式发布流程；确认 BOM 由工具链保持。 | 一条命令安全产草稿，`dist` 不被误改，Windows 下可重复。 |
+| P0 | Android 构建工程化收尾（GitHub 部分已落地） | GitHub Actions 已实现标签发布、签名证书指纹核对、Release/Pages 自动部署；后续可把 `.idsig` v4、build-info 作为 Release 附件，升级已弃用的 action 主版本，并在真机验证后确认正式发布策略。 | 一条命令安全产草稿，`dist` 不被误改，Windows 下可重复；发布附件可追溯。 |
 | P1 | 草稿持久化 | 整张海报 IndexedDB 自动保存（图片 Blob、变换、多叶、文案、背景、模式、恢复策略）；处理配额/损坏/旧版本/手动清空。 | 刷新重开恢复上次工程；失败有明确提示且不丢已保存数据。 |
 | P1 | 工程导入/导出、撤销/重做 | 带版本工程包；拖动/缩放/旋转/排序/文案/背景/删除历史栈，与草稿恢复兼容。 | 跨设备打开完整工程；连续操作可撤销重做且内存有限。 |
-| P1 | Android 发布准备与图标验收 | 真机通过后确定正式版号/流程；启动器/单色/圆形遮罩/桌面快捷方式验收；发布前复跑静态/桥接/真机导出。 | 图标名称正确；发布包确有根目录 HTML + 适配器；旧 v0.4.0 保留回退。 |
+| P1 | Android 图标与更新器实机验收 | 真机验证启动器/单色/圆形遮罩/桌面快捷方式；验收「安装未知应用」权限页、下载中断/重试、取消系统安装后仍强制、签名或哈希异常拒绝；确定是否向更多用户推广 v0.6.0。 | 图标名称正确；强制更新实机闭环通过；旧 v0.5.5/本地 dist v0.4.0 保留回退。 |
 | P2 | 自定义背景安全与隔离 | 受限执行环境/Worker/白名单隔离不可信代码，检测外部资源和敏感访问，评估应用阶段进度。 | 不可信代码不接触敏感上下文；合法示例和明暗联动正常。 |
 | P2 | 大量多叶与 3D 性能 | 20+ 真实叶片上传、2D/3D 切换与导出压力测试；批量上传队列/进度/缓存清理。 | 可操作、无未捕获错误或持续内存增长。 |
 | P2 | 母本拓印增强 | 跨菜单移动、批量移动/删除、来源按菜单筛选、排序搜索、旧库迁移备份。 | 旧 v5 数据不丢照片/溯源；手机宽度可用。 |
 | P2 | 跨浏览器与保存兼容 | Edge/Firefox/Safari 验证编辑、长按/滑动、PNG 下载回退、Live 编码、剪贴板回退；真机 Android 相册目录验证。 | 未支持组合有清晰降级，不生成错误格式。 |
 | P3 | 移动端与无障碍、维护体验 | 真机触摸/长按/软键盘/焦点/读屏/返回键与导出；首次使用提示、手动日期、可见版本、自动文档哈希/测试统计。 | 主要流程可在目标手机完成；文档与成品一致。 |
 
-**建议启动顺序：** 先确认用户手机安装的是 v0.5.5（安装器界面应显示 0.5.5；若仍为 0.5.4 则先排查是否装到旧包）→ v0.5.5 真机验收并采集真实导入阶段数据 → 决定发布与下一轮性能优化 → 整理 P0 基线 → 草稿持久化/工程导入导出/撤销重做 → 其余 P2/P3。
+**建议启动顺序：** 真机手动安装一次 v0.6.0 并验收（含强制更新、权限和保存流程）→ 采集真实导入阶段数据 → 修正 P0 基线中的 8 个过期断言 → 优化更新器网络等待/重试提示 → 草稿持久化/工程导入导出/撤销重做 → 其余 P2/P3。
 
 ## 六、维护约定与文件索引
 
@@ -391,13 +392,15 @@ node tests/bench-import.mjs --label=after-main --runs=3 --large=1 --runner=main
 - 脚本文件（尤其 `build-apk.ps1`）若被工具重写，务必恢复 **UTF-8 BOM** 再用 Windows PowerShell 5.1 运行。
 - 修改前先提交方案，用户批准后再操作；没有明确要求不运行全量 P0 回归，但本轮方案已明确包含一次根目录 P0；必须完成相关语法检查、真实浏览器定向验证、错误与外部请求检查。
 - 完成后同步更新 NOTES、交接说明、相关测试/Android 文档中的文件大小、行数、哈希、测试结果、日志和样片路径；临时脚本、浏览器配置和进程应清理。
-- Android v0.5.5 仍是未发布草稿；未获用户明确确认，不发布/交付为正式版、不覆盖 `dist` v0.4.0、不扩展为 PWA。
+- Android v0.6.0 已通过 GitHub Release + Pages 发布；后续版本必须递增 `versionCode`、保持同一签名证书并推送 `vX.Y.Z` 标签。本地 `dist` 仍保留 v0.4.0 历史包，不覆盖为草稿；不扩展为 PWA。
 
 **已固定、不得回退的界面与行为约束（本轮更新）：**
 
 - 亲本画布属性面板 `#inspector` 及其标题 `#insTitle`、大小/旋转滑条、`#resetLayerBtn` 均保持删除；画布缩放/旋转/滚轮与放大预览中的照片/标注「恢复默认」保留。
 - 顶部品牌区只保留「植物亲本画报」一行，不恢复英文副标题或第二行占位。
 - 顶栏右上角保留 `#feedbackSponsorBtn`「反馈·赞助」：点击复制 `jiawei95m` 并提示「已复制微信账号」，不改成弹窗/外链/二维码。
+- 桌面端顶栏保留 `#checkUpdateBtn`「检查更新」：仅点击时加载 Pages `latest.js`，展示新版本纯文本说明与 GitHub Release HTML 下载；Android 页面隐藏该入口，不提供手动检查桥接。页面加载不得自动联网。
+- Android 自动更新必须保持：启动/回前台读取 Pages 清单；更高 versionCode 强制更新、无跳过；下载后校验大小/SHA-256/包名/versionCode/签名证书；系统安装器确认；取消/失败不得放行旧版；`INTERNET` 与 `REQUEST_INSTALL_PACKAGES` 之外的额外权限需重新评估。
 - 普通 UI 文字保持不可选中；输入框/textarea/select/contenteditable 保持可选可编辑。
 - 五栏目滑动：触摸采用独立 touch 路径、约 12px 横纵方向锁定、横向锁定后阻止默认行为；鼠标/触控笔 pointer 18px；控制台按钮/卡片/空白处可起手，立即切换、同手势一次、首尾循环；输入框内部与 `.bg-selector` 除外；边界 `.console` 保持 `touch-action: pan-y; overscroll-behavior-x: none`，不得在竖向手势中 `preventDefault`。
 - 四格背景横幅按住左右滑动，标签连续跟随并同步预览、松手吸附；拖动后的 click 不得覆盖最终风格。
@@ -413,20 +416,27 @@ node tests/bench-import.mjs --label=after-main --runs=3 --large=1 --runner=main
 
 | 路径 | 用途 |
 | --- | --- |
-| [亲本画报.html](亲本画报.html) | 唯一网页成品，包含 HTML/CSS/JS、默认 LOGO、毛玻璃主题、3D/Live、手势、图片导入 Worker、拓印单框进度、可选宿主保存钩子。 |
-| [交接说明.md](交接说明.md) | 详细逐轮变更、每轮需求、历史实现、当前视觉主题、Android 来源纠正和后续注意事项；本轮新增第 65 条。 |
+| [亲本画报.html](亲本画报.html) | 唯一网页成品，包含 HTML/CSS/JS、默认 LOGO、毛玻璃主题、3D/Live、手势、图片导入 Worker、拓印单框进度、桌面「检查更新」、可选宿主保存钩子；当前 v0.6.0。 |
+| [交接说明.md](交接说明.md) | 详细逐轮变更、每轮需求、历史实现、当前视觉主题、Android 来源纠正和后续注意事项；本轮新增第 66 条与 v0.6.0 自动更新状态。 |
 | [UINOTES.md](UINOTES.md)、[NOTES-历史记录.md](NOTES-历史记录.md) | UI/进度概览与旧 NOTES 快照，仅供追溯；当前以本 NOTES、交接说明和源码为准。 |
-| [backups/NOTES-20261231-imprint-drag.md](backups/NOTES-20261231-imprint-drag.md) | 本轮 NOTES 修改前备份。 |
-| [backups/亲本画报-20261231-imprint-drag.html](backups/亲本画报-20261231-imprint-drag.html) | **最新网页回退点**：835,638 字节、旧 SHA-256 `D08EB491…85F6E4C`（本轮修改前 v0.5.4）。本轮测试/脚本备份见 `backups/*-20261231-imprint-drag.*`。 |
-| [leaf3d-app/web/android-adapter.js](leaf3d-app/web/android-adapter.js) | 当前 Android 保存适配器（分块保存、失败中止、宿主钩子、返回键内容保护），2,823 字节。 |
+| [RELEASING.md](RELEASING.md) | GitHub Releases + Pages 发布步骤、Secrets 名称、版本递增、签名指纹、回退与更新器安全边界。 |
+| [backups/update-20261231/](backups/update-20261231/) | v0.6.0 实现前备份（根 HTML、MainActivity、adapter、构建/静态脚本、AndroidManifest、strings、文档等）；仅本地保留，不提交。 |
+| [backups/NOTES-20261231-imprint-drag.md](backups/NOTES-20261231-imprint-drag.md)、[backups/亲本画报-20261231-imprint-drag.html](backups/亲本画报-20261231-imprint-drag.html) | v0.5.5 轮次前的历史备份；更早轮次见 `backups/`。当前回退优先使用 Git 历史与 `v0.6.0` 标签。 |
+| [leaf3d-app/web/android-adapter.js](leaf3d-app/web/android-adapter.js) | 当前 Android 保存适配器（分块保存、失败中止、宿主钩子、返回键内容保护、Android 宿主标记），2,884 字节，SHA-256 `9fa68043…0e67c5`。 |
 | [leaf3d-app/web/build_web.py](leaf3d-app/web/build_web.py) | 打包器：读根成品，仅注入一次适配器，输出 `web/leaf3d.html` 与 Android 资源。 |
-| `leaf3d-app/web/leaf3d.html`、`leaf3d-app/android/assets/www/index.html` | 当前打包网页（845,396 字节、16,699 行，字节相同，来源根成品）。 |
-| [leaf3d-app/android/java/com/jiawei/qinben3d/MainActivity.java](leaf3d-app/android/java/com/jiawei/qinben3d/MainActivity.java) | Android WebView 宿主、选图、PNG/JPG 分块保存桥接与返回键保护。 |
-| [leaf3d-app/build-apk.ps1](leaf3d-app/build-apk.ps1)、[leaf3d-app/tests/verify_static.py](leaf3d-app/tests/verify_static.py) | 手工构建脚本（默认 v0.5.5/code10，UTF-8 BOM，强制校验页面版本 meta 并清理中间 APK）；当前草稿静态核对脚本。 |
-| [leaf3d-app/tests/run-android-package.mjs](leaf3d-app/tests/run-android-package.mjs) | Android 打包页面/保存桥接/返回钩子 13 项浏览器测试。 |
-| [植物亲本画报-v0.5.5.apk](植物亲本画报-v0.5.5.apk)、[leaf3d-app/draft-apk-v0.5.5-from-root/](leaf3d-app/draft-apk-v0.5.5-from-root/) | **当前安装包/验收草稿**：v0.5.5 release APK 468,785 字节、匹配 `.idsig`、`build-info.json`；根目录副本与草稿 APK 同哈希；Androidbox 覆盖安装日志 `Loaded HTML build=0.5.5|10`，未发布。 |
+| `leaf3d-app/web/leaf3d.html`、`leaf3d-app/android/assets/www/index.html` | 当前打包网页（857,746 字节、16,973 行，字节相同，来源根成品；构建生成、被 `.gitignore` 忽略）。 |
+| [leaf3d-app/android/java/com/jiawei/qinben3d/MainActivity.java](leaf3d-app/android/java/com/jiawei/qinben3d/MainActivity.java) | Android WebView 宿主、选图、PNG/JPG 分块保存桥接、返回键保护、`UpdateManager` 生命周期接入。 |
+| [UpdateManager.java](leaf3d-app/android/java/com/jiawei/qinben3d/UpdateManager.java)、[UpdateFileProvider.java](leaf3d-app/android/java/com/jiawei/qinben3d/UpdateFileProvider.java) | Android 强制更新器（清单、下载、校验、强制界面、安装权限）与受限更新 APK Provider。 |
+| [leaf3d-app/build-apk.ps1](leaf3d-app/build-apk.ps1)、[leaf3d-app/tests/verify_static.py](leaf3d-app/tests/verify_static.py) | 构建脚本（默认 v0.6.0/code11，UTF-8 BOM，读取 `update-config.json`、校验页面版本 meta、清理中间 APK）；v0.6.0 静态核对脚本。 |
+| [leaf3d-app/update-config.json](leaf3d-app/update-config.json) | Release 仓库 `herobee919good-lab/qinben-poster`、Pages 地址、`latest.json` URL、公开签名证书指纹。 |
+| [leaf3d-app/tests/run-android-package.mjs](leaf3d-app/tests/run-android-package.mjs) | Android 打包页面/保存桥接/返回钩子/隐藏手动更新入口 14 项浏览器测试。 |
+| [leaf3d-app/tools/build_update_manifest.py](leaf3d-app/tools/build_update_manifest.py)、[leaf3d-app/tests/test_update_manifest.py](leaf3d-app/tests/test_update_manifest.py) | Pages `latest.json` / `latest.js` 生成脚本与 3 项清单单测。 |
+| `.github/workflows/release.yml` | `v*` 标签触发的正式发布流水线：校验、测试、签名构建、证书指纹核对、Release、Pages。 |
+| [植物亲本画报-v0.6.0.apk](植物亲本画报-v0.6.0.apk)、[GitHub Release v0.6.0](https://github.com/herobee919good-lab/qinben-poster/releases/tag/v0.6.0) | **当前官方发布包**：v0.6.0 / code11，485,168 字节，SHA-256 `7ae75b87…2d90f7`；根目录副本与 Release APK 一致。 |
+| [leaf3d-app/draft-apk-v0.6.0-from-root/](leaf3d-app/draft-apk-v0.6.0-from-root/) | 本地同源构建草稿：APK SHA-256 `47811969…8bf44`、`build-info.json` 1,013 字节；仅本地验证，未发布。 |
+| [植物亲本画报-v0.5.5.apk](植物亲本画报-v0.5.5.apk)、[leaf3d-app/draft-apk-v0.5.5-from-root/](leaf3d-app/draft-apk-v0.5.5-from-root/) | 上一版 v0.5.5 / code10 历史安装包与草稿；无更新器，仅作回退/对照，不要误装为当前版。 |
 | [leaf3d-app/backups/apk-history/](leaf3d-app/backups/apk-history/) | 已归档的 v0.5.0–v0.5.4 旧草稿 APK/idsig/build-info，保留回退，不要安装。 |
-| [leaf3d-app/dist/](leaf3d-app/dist/) | 当前已发布/交付仍为 v0.4.0（旧单页），不含当前根目录成品。 |
+| [leaf3d-app/dist/](leaf3d-app/dist/) | 本地历史 v0.4.0 发布包（旧单页），不含当前根目录成品；不再是最新发布渠道。 |
 | `leaf3d-app/backups/invalid-draft-v0.5.0-old-3d-ui/` | 历史错误旧草稿，仅追溯，不要安装。 |
 | `leaf3d-app/web/source/original.html`、`web/photo3d.js`、`web/photo3d.css` | 旧单页历史文件，不参与 APK 构建与验证。 |
 | [tests/README.md](tests/README.md)、[tests/run-regression.mjs](tests/run-regression.mjs)、[tests/run-3d-merge.mjs](tests/run-3d-merge.mjs)、[tests/run-preview-tweaks.mjs](tests/run-preview-tweaks.mjs) | P0 测试说明与套件、3D 合并套件、预览/手势/拓印提示定向套件（46 项）；共用 `tests/cdp.mjs`、`tests/fixtures.mjs`。 |
@@ -434,15 +444,17 @@ node tests/bench-import.mjs --label=after-main --runs=3 --large=1 --runner=main
 | [tests/run-import-pipeline.mjs](tests/run-import-pipeline.mjs)、[tests/bench-import.mjs](tests/bench-import.mjs) | 图片导入定向回归（20 项，Worker/主线程双路径、裁切、EXIF、计时、拓印保存）与桌面端到端性能基准（只测量，不接固定回归）。 |
 | [tests/run-custom-bg.mjs](tests/run-custom-bg.mjs) | 自定义背景缓存/提示词定向回归（36 项）。 |
 | [tests/run-topbar-feedback.mjs](tests/run-topbar-feedback.mjs) | 顶栏反馈按钮定向回归（17 项）。 |
+| [tests/run-update-check.mjs](tests/run-update-check.mjs) | 桌面检查更新定向回归（13 项）。 |
 | `LOGO-AppIcon/`、`LOGO-AppIcon.zip` | 图标套件与压缩包；用法见 `LOGO-AppIcon/README.md`。 |
 | `皮肤版本/`、`UI样张/` | 主题来源/材质表/早期 UI 变体，旧变体不是运行依赖。 |
-| `test-artifacts/`、`test-artifacts/验收截图/` | 回归日志、Live 图样片、图标生成/校验脚本与验收截图。 |
+| `test-artifacts/`、`test-artifacts/验收截图/` | 回归日志、Live 图样片、更新检查/强制界面截图与 UI XML、图标脚本与验收截图；本地产物不提交。 |
 
 ### 3. 当前备份与草稿关系
 
-- 网页最新回退：`backups/亲本画报-20261231-imprint-drag.html`（本轮修改前 835,638 字节）；本轮测试/构建/文档备份：`backups/*-20261231-imprint-drag.*`（含 `fixtures.mjs`、`build-apk.ps1`、`verify_static.py`、相关测试与文档；不重名补充 `tests-README-20261231-imprint-drag.md`、`leaf3d-README-20261231-imprint-drag.md`、`leaf3d-NOTES-20261231-imprint-drag.md`）。上一轮（v0.5.4）备份仍为 `backups/*-20261231-apk-identity.*`。
+- v0.6.0 实现前备份在 `backups/update-20261231/`（根 HTML 为 v0.5.5 阶段版本，另含修改前 MainActivity、adapter、Manifest、strings、构建/静态脚本与文档）；该目录仅本地保留。v0.6.0 正式回退优先使用 Git 标签 `v0.6.0`（源码提交 `e01a589`，清单/构建/测试修复后）与 GitHub Release 产物；其后文档修正提交 `eed18b1` 不改变二进制产物。
+- 更早网页回退：`backups/亲本画报-20261231-imprint-drag.html`（v0.5.4 阶段，835,638 字节）；v0.5.5 相关备份为 `backups/*-20261231-imprint-drag.*`，v0.5.4 备份为 `backups/*-20261231-apk-identity.*`。
 - 更早网页回退见 `backups/`：`亲本画报-反馈赞助与提示词顺序前.html`、`亲本画报-提示词性能约束前.html`、`亲本画报-自定义背景缓存前.html`、`亲本画报-图片导入性能优化前.html`、`亲本画报-母本拓印导入提示前.html`、`亲本画报-手势交互改动前.html`、`亲本画报-移除属性面板与英文副标题前.html` 等。
-- Android 当前正确草稿：`draft-apk-v0.5.5-from-root/`（v0.5.5 / code 10，468,785 字节，配匹配 v4 `.idsig`）；根目录 `植物亲本画报-v0.5.5.apk` 为同一文件哈希的安装副本；v0.5.0–v0.5.4 旧草稿在 `leaf3d-app/backups/apk-history/` 保留回退；`dist` 仍 v0.4.0。
+- Android 当前官方发布：GitHub Release `v0.6.0`（`qinben-3d-v0.6.0-release.apk`，485,168 字节，SHA-256 `7ae75b87…2d90f7`）；根目录 `植物亲本画报-v0.6.0.apk` 为相同文件哈希的安装副本；本地同源草稿 `draft-apk-v0.6.0-from-root/`（APK 哈希 `47811969…8bf44`，仅构建时间戳不同）与 `build-info.json` 仅用于本地验证。v0.5.5 及更早旧草稿保留回退；`dist` 仍 v0.4.0。
 - 旧草稿归档：`leaf3d-app/backups/apk-history/` 中的 `draft-apk-v0.5.0/`、`draft-apk-v0.5.0-from-root/`、`draft-apk-v0.5.1-from-root/`、`draft-apk-v0.5.2-from-root/`、`draft-apk-v0.5.3-from-root/`、`draft-apk-v0.5.4-from-root/` 与 `植物亲本画报-v0.5.4.apk`；构建脚本/静态脚本旧副本在 `leaf3d-app/backups/`。
 - 本轮新增性能基准文件：`test-artifacts/import-perf-mobile-fixes-old.json`、`import-perf-mobile-fixes-final3-worker.json`、`import-perf-mobile-fixes-final2-main.json` 及对应 `.log`。
-- 当前无额外临时服务器/浏览器进程；Androidbox Main 已恢复 off（截图/命令证据保留在 `leaf3d-app/test-artifacts/`）。
+- 当前无额外临时服务器/浏览器/模拟器进程；Androidbox Main 已恢复 off。更新验证证据：`test-artifacts/update-force-dialog.png`、`test-artifacts/update-force-dialog-ui.xml`、`test-artifacts/live-desktop-update-check.json`、`test-artifacts/update-*.log`，以及 Release 下载副本 `test-artifacts/release-v0.6.0/`（均被 `.gitignore` 忽略）。
