@@ -1,0 +1,7 @@
+{
+  "appId": "com.jiawei.qinben3d",
+  "releaseRepository": "herobee919good-lab/qinben-poster",
+  "pagesBaseUrl": "https://herobee919good-lab.github.io/qinben-poster",
+  "manifestUrl": "https://herobee919good-lab.github.io/qinben-poster/latest.json",
+  "signingCertificateSha256": "c28abf60888854ddfd876ea0908275f262b41d95aaf155e17e2edb4e7a50d8b3"
+}

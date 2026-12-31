@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">植物亲本画报</string>
+    <string name="pick_image">选择叶片照片</string>
+    <string name="no_gallery_app">没有找到可用的图片选择器。</string>
+    <string name="offline_link_blocked">植物亲本画报为离线应用，已拦截外部链接。</string>
+    <string name="use_export_button">请回到「3D 短片」页签，使用下方「导出 Live 图（JPG）」按钮。</string>
+    <string name="renderer_restarted">页面渲染进程已重启，请重新添加和导出照片。</string>
+    <string name="exit_title">退出植物亲本画报？</string>
+    <string name="exit_message">退出后不会保留当前照片和设置，已保存到系统相册的 Live 图不受影响。</string>
+    <string name="keep_editing">继续编辑</string>
+    <string name="exit_without_export">放弃并退出</string>
+    <string name="share_title">分享 3D Live 图</string>
+    <string name="no_share_app">没有找到可用的分享面板。</string>
+    <string name="live_photo_saved">3D Live 图已保存到系统相册。可在小红书发布时从相册选择，或点「分享刚才保存的 Live 图」。</string>
+</resources>

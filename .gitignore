@@ -1,0 +1,43 @@
+# local tools, caches and generated release outputs
+.toolchain/
+node_modules/
+**/node_modules/
+**/.toolchain/
+build/
+**/build/
+leaf3d-app/release-build/
+leaf3d-app/draft-apk-*/
+leaf3d-app/dist/
+test-artifacts/
+leaf3d-app/test-artifacts/
+*.log
+*.apk
+*.idsig
+*.aab
+
+# local backups and historical snapshots
+backups/
+**/backups/
+皮肤版本/
+UI样张/
+LOGO-AppIcon.zip
+live图验证2/
+
+# signing material must never be committed
+keystore/
+**/keystore/
+*.jks
+*.keystore
+*.p12
+keystore.properties
+**/keystore.properties
+
+# generated WebView bundles (rebuild with build_web.py / build-apk.ps1)
+leaf3d-app/web/leaf3d.html
+leaf3d-app/android/assets/www/index.html
+
+# editor/OS noise
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

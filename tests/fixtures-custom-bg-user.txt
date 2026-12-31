@@ -1,0 +1,625 @@
+// ===== 可复现伪随机 =====
+const makeRng = (seed) => {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+};
+const rng = makeRng(20240611);
+
+// ===== 金属金调色 =====
+const G = {
+  shadow: '#2a1a06',
+  deep: '#6e4a16',
+  bronze: '#a67a2c',
+  rose: '#ddb070',
+  champagne: '#fbeec2',
+  hi: '#fffdf2'
+};
+
+// ===== 基底：深墨绿 → 午夜蓝丝绒 =====
+const bg = ctx.createLinearGradient(0, 0, width, height);
+bg.addColorStop(0.0, '#0d2a24');
+bg.addColorStop(0.32, '#122c2a');
+bg.addColorStop(0.6, '#142a3a');
+bg.addColorStop(0.85, '#102438');
+bg.addColorStop(1.0, '#0c1c2e');
+ctx.fillStyle = bg;
+ctx.fillRect(0, 0, width, height);
+
+// ===== 丝绸斜向光泽 =====
+{
+  const silk = ctx.createLinearGradient(0, height * 0.08, width, height * 0.92);
+  silk.addColorStop(0.0, 'rgba(64, 106, 100, 0.2)');
+  silk.addColorStop(0.28, 'rgba(34, 66, 86, 0.04)');
+  silk.addColorStop(0.5, 'rgba(86, 126, 136, 0.14)');
+  silk.addColorStop(0.72, 'rgba(34, 66, 86, 0.04)');
+  silk.addColorStop(1.0, 'rgba(54, 94, 104, 0.2)');
+  ctx.save();
+  ctx.globalCompositeOperation = 'screen';
+  ctx.fillStyle = silk;
+  ctx.fillRect(0, 0, width, height);
+  ctx.restore();
+}
+
+// ===== 酒红暗部 =====
+const wine = (cx, cy, r, a) => {
+  const g = ctx.createRadialGradient(cx, cy, 0, cx, cy, r);
+  g.addColorStop(0, `rgba(148, 28, 44, ${a})`);
+  g.addColorStop(0.45, `rgba(148, 28, 44, ${a * 0.42})`);
+  g.addColorStop(1, 'rgba(148, 28, 44, 0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, width, height);
+};
+ctx.save();
+ctx.globalCompositeOperation = 'screen';
+wine(width * 0.86, height * 0.08, width * 0.55, 0.44);
+wine(width * 0.14, height * 0.92, width * 0.55, 0.44);
+wine(width * 0.5, height * 0.28, width * 0.5, 0.18);
+ctx.restore();
+
+// ===== 香槟金中央柔光 =====
+ctx.save();
+ctx.globalCompositeOperation = 'screen';
+{
+  const fog = ctx.createRadialGradient(
+    width * 0.5, height * 0.46, 0,
+    width * 0.5, height * 0.46, Math.max(width, height) * 0.52
+  );
+  fog.addColorStop(0, 'rgba(255, 232, 172, 0.42)');
+  fog.addColorStop(0.32, 'rgba(238, 198, 124, 0.24)');
+  fog.addColorStop(0.62, 'rgba(186, 130, 70, 0.08)');
+  fog.addColorStop(1, 'rgba(186, 130, 70, 0)');
+  ctx.fillStyle = fog;
+  ctx.fillRect(0, 0, width, height);
+}
+ctx.restore();
+
+// ===== 安全区 =====
+const safeL = width * 0.17;
+const safeR = width * 0.83;
+const safeT = height * 0.18;
+const safeB = height * 0.82;
+
+// ===== 安全区柔光：提升中央明度 =====
+ctx.save();
+{
+  const sg = ctx.createRadialGradient(
+    width * 0.5, height * 0.5, 0,
+    width * 0.5, height * 0.5, Math.min(width, height) * 0.44
+  );
+  sg.addColorStop(0, 'rgba(80, 106, 84, 0.34)');
+  sg.addColorStop(0.5, 'rgba(52, 76, 66, 0.2)');
+  sg.addColorStop(1, 'rgba(24, 44, 34, 0)');
+  ctx.fillStyle = sg;
+  ctx.fillRect(0, 0, width, height);
+}
+ctx.restore();
+
+// ===== 装饰带压暗 =====
+ctx.save();
+ctx.beginPath();
+ctx.rect(0, 0, width, height);
+ctx.rect(safeL, safeT, safeR - safeL, safeB - safeT);
+ctx.clip('evenodd');
+{
+  const sh = ctx.createRadialGradient(
+    width * 0.5, height * 0.5, Math.min(width, height) * 0.38,
+    width * 0.5, height * 0.5, Math.max(width, height) * 0.78
+  );
+  sh.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  sh.addColorStop(1, 'rgba(0, 0, 0, 0.32)');
+  ctx.fillStyle = sh;
+  ctx.fillRect(0, 0, width, height);
+}
+ctx.restore();
+
+// ===== 工具：浮雕金线 =====
+const goldRelief = (path, lw, alpha) => {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = alpha * 0.55;
+  ctx.strokeStyle = G.shadow;
+  ctx.lineWidth = lw * 1.75;
+  ctx.stroke(path);
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = G.bronze;
+  ctx.lineWidth = lw;
+  ctx.stroke(path);
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = G.rose;
+  ctx.lineWidth = lw * 0.64;
+  ctx.stroke(path);
+  ctx.globalAlpha = alpha * 0.96;
+  ctx.strokeStyle = G.champagne;
+  ctx.lineWidth = lw * 0.34;
+  ctx.stroke(path);
+  ctx.globalAlpha = alpha * 0.72;
+  ctx.strokeStyle = G.hi;
+  ctx.lineWidth = lw * 0.14;
+  ctx.stroke(path);
+  ctx.restore();
+};
+
+const goldThin = (path, lw, alpha) => {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.globalAlpha = alpha;
+  ctx.strokeStyle = G.champagne;
+  ctx.lineWidth = lw;
+  ctx.stroke(path);
+  ctx.restore();
+};
+
+// 珍珠
+const pearl = (x, y, r, alpha) => {
+  ctx.save();
+  ctx.globalAlpha = alpha * 0.5;
+  ctx.fillStyle = '#2a1a06';
+  ctx.beginPath();
+  ctx.arc(x + r * 0.18, y + r * 0.18, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = alpha;
+  const g = ctx.createRadialGradient(x - r * 0.32, y - r * 0.32, 0, x, y, r);
+  g.addColorStop(0, '#fffbe8');
+  g.addColorStop(0.35, '#f4e0a6');
+  g.addColorStop(0.72, '#c99b54');
+  g.addColorStop(1, '#7c5620');
+  ctx.fillStyle = g;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.globalAlpha = alpha * 0.92;
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.34, y - r * 0.34, r * 0.3, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+};
+
+// 星芒
+const star = (x, y, r, alpha) => {
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.translate(x, y);
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    const g = ctx.createLinearGradient(0, 0, r, 0);
+    g.addColorStop(0, 'rgba(255, 250, 225, 0.95)');
+    g.addColorStop(0.4, 'rgba(255, 240, 190, 0.5)');
+    g.addColorStop(1, 'rgba(255, 240, 190, 0)');
+    ctx.fillStyle = g;
+    ctx.beginPath();
+    ctx.moveTo(0, -r * 0.15);
+    ctx.lineTo(r, 0);
+    ctx.lineTo(0, r * 0.15);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255, 253, 240, 0.95)';
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.14, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+};
+
+// Path2D 辅助
+const mkSpiral = (cx, cy, r0, r1, a0, a1, steps) => {
+  const p = new Path2D();
+  for (let i = 0; i <= steps; i++) {
+    const t = i / steps;
+    const a = a0 + (a1 - a0) * t;
+    const r = r0 + (r1 - r0) * t;
+    const x = cx + Math.cos(a) * r;
+    const y = cy + Math.sin(a) * r;
+    if (i === 0) p.moveTo(x, y); else p.lineTo(x, y);
+  }
+  return p;
+};
+
+const mkArc = (cx, cy, R, a0, a1, steps) => {
+  const p = new Path2D();
+  for (let i = 0; i <= steps; i++) {
+    const a = a0 + (a1 - a0) * (i / steps);
+    const x = cx + Math.cos(a) * R;
+    const y = cy + Math.sin(a) * R;
+    if (i === 0) p.moveTo(x, y); else p.lineTo(x, y);
+  }
+  return p;
+};
+
+const mkAcanthus = (x, y, size, rot) => {
+  const p = new Path2D();
+  const cs = Math.cos(rot), sn = Math.sin(rot);
+  const tp = (u, v) => [x + u * cs - v * sn, y + u * sn + v * cs];
+  const ax = tp(0, 0);
+  const b = tp(size * 0.3, -size * 0.3);
+  const c1 = tp(size * 0.7, -size * 0.28);
+  const d = tp(size, 0);
+  const e = tp(size * 0.7, size * 0.28);
+  const f = tp(size * 0.3, size * 0.3);
+  p.moveTo(ax[0], ax[1]);
+  p.bezierCurveTo(b[0], b[1], c1[0], c1[1], d[0], d[1]);
+  p.bezierCurveTo(e[0], e[1], f[0], f[1], ax[0], ax[1]);
+  p.moveTo(ax[0], ax[1]);
+  p.lineTo(d[0], d[1]);
+  const g = tp(size * 0.42, 0);
+  const h = tp(size * 0.62, -size * 0.18);
+  p.moveTo(g[0], g[1]);
+  p.lineTo(h[0], h[1]);
+  const i2 = tp(size * 0.42, 0);
+  const j = tp(size * 0.62, size * 0.18);
+  p.moveTo(i2[0], i2[1]);
+  p.lineTo(j[0], j[1]);
+  return p;
+};
+
+// ===== 裁剪：安全区挖空 =====
+ctx.save();
+ctx.beginPath();
+ctx.rect(0, 0, width, height);
+ctx.rect(safeL, safeT, safeR - safeL, safeB - safeT);
+ctx.clip('evenodd');
+
+// ===== 顶部冠状装饰 =====
+const drawTop = () => {
+  const cx = width / 2;
+  const cy = -22;
+  const R = 246;
+  const spread = Math.PI * 0.86;
+  const rot = Math.PI * 0.5;
+
+  // 贝壳放射线
+  {
+    const p = new Path2D();
+    const n = 17;
+    for (let i = 0; i < n; i++) {
+      const a = rot + (i / (n - 1) - 0.5) * spread;
+      p.moveTo(cx + Math.cos(a) * 34, cy + Math.sin(a) * 34);
+      p.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R);
+    }
+    goldRelief(p, 1.5, 0.88);
+  }
+  goldRelief(mkArc(cx, cy, R, rot - spread / 2, rot + spread / 2, 60), 2.4, 0.92);
+  goldRelief(mkArc(cx, cy, R * 0.68, rot - spread / 2, rot + spread / 2, 50), 1.4, 0.66);
+  goldRelief(mkArc(cx, cy, R * 0.38, rot - spread / 2, rot + spread / 2, 40), 1.8, 0.78);
+
+  // 两侧 S 涡卷
+  const sScroll = (dir) => {
+    const p = new Path2D();
+    p.moveTo(cx + dir * 152, 138);
+    p.bezierCurveTo(cx + dir * 228, 192, cx + dir * 296, 158, cx + dir * 282, 92);
+    p.bezierCurveTo(cx + dir * 270, 36, cx + dir * 196, 40, cx + dir * 202, 94);
+    p.bezierCurveTo(cx + dir * 208, 132, cx + dir * 250, 132, cx + dir * 252, 100);
+    goldRelief(p, 2.6, 0.88);
+  };
+  sScroll(-1);
+  sScroll(1);
+
+  // 外侧延伸卷草
+  const outerScroll = (dir) => {
+    const p = new Path2D();
+    p.moveTo(cx + dir * 292, 104);
+    p.bezierCurveTo(cx + dir * 356, 62, cx + dir * 414, 118, cx + dir * 376, 180);
+    p.bezierCurveTo(cx + dir * 340, 232, cx + dir * 284, 202, cx + dir * 306, 150);
+    goldRelief(p, 2.0, 0.72);
+  };
+  outerScroll(-1);
+  outerScroll(1);
+
+  // 中央垂饰 C 形涡卷对
+  {
+    const p1 = new Path2D();
+    p1.moveTo(cx - 66, 196);
+    p1.bezierCurveTo(cx - 118, 250, cx - 168, 240, cx - 158, 192);
+    p1.bezierCurveTo(cx - 150, 158, cx - 106, 162, cx - 112, 194);
+    goldRelief(p1, 1.8, 0.78);
+
+    const p2 = new Path2D();
+    p2.moveTo(cx + 66, 196);
+    p2.bezierCurveTo(cx + 118, 250, cx + 168, 240, cx + 158, 192);
+    p2.bezierCurveTo(cx + 150, 158, cx + 106, 162, cx + 112, 194);
+    goldRelief(p2, 1.8, 0.78);
+  }
+
+  // 极细弧线
+  {
+    const p = new Path2D();
+    p.moveTo(-20, 312);
+    p.bezierCurveTo(150, 288, 320, 336, 600, 320);
+    p.bezierCurveTo(880, 336, 1050, 288, 1220, 312);
+    goldThin(p, 0.9, 0.42);
+  }
+  {
+    const p = new Path2D();
+    p.moveTo(-20, 356);
+    p.bezierCurveTo(200, 344, 420, 384, 600, 372);
+    p.bezierCurveTo(780, 384, 1000, 344, 1220, 356);
+    goldThin(p, 0.7, 0.3);
+  }
+
+  // 顶部中央垂珠
+  pearl(cx, 224, 8, 0.92);
+  for (let i = -3; i <= 3; i++) {
+    if (i === 0) continue;
+    const x = cx + i * 26;
+    const y = 224 + Math.abs(i) * 8;
+    pearl(x, y, 4.6, 0.82);
+  }
+
+  // 贝壳外缘珍珠串
+  for (let i = 0; i <= 16; i++) {
+    const a = rot - spread / 2 + spread * (i / 16);
+    const px = cx + Math.cos(a) * (R + 14);
+    const py = cy + Math.sin(a) * (R + 14);
+    if (py > 30 && py < safeT - 26) {
+      pearl(px, py, 5.4, 0.86);
+    }
+  }
+
+  // 顶部横向珍珠串
+  for (let i = 0; i < 11; i++) {
+    const x = 110 + i * 98;
+    const y = 322 + Math.sin(i * 0.7) * 8;
+    pearl(x, y, 4, 0.78);
+  }
+
+  // 角花
+  const cornerFloral = (dir) => {
+    ctx.save();
+    if (dir < 0) {
+      ctx.translate(0, 0);
+    } else {
+      ctx.translate(width, 0);
+      ctx.scale(-1, 1);
+    }
+
+    goldRelief(mkSpiral(138, 148, 132, 12, Math.PI * 0.08, Math.PI * 2.32, 110), 2.8, 0.92);
+    goldRelief(mkSpiral(296, 100, 72, 8, Math.PI * 0.05, Math.PI * 2.28, 80), 2.0, 0.78);
+    goldRelief(mkSpiral(214, 202, 44, 5, Math.PI * 0.15, Math.PI * 2.22, 60), 1.6, 0.68);
+    goldRelief(mkSpiral(338, 240, 30, 4, Math.PI * 0.25, Math.PI * 2.2, 50), 1.4, 0.62);
+
+    {
+      const p = new Path2D();
+      p.moveTo(2, 52);
+      p.bezierCurveTo(72, 28, 132, 90, 106, 162);
+      p.bezierCurveTo(86, 214, 30, 218, 18, 168);
+      goldRelief(p, 2.4, 0.82);
+    }
+    {
+      const p = new Path2D();
+      p.moveTo(0, 118);
+      p.bezierCurveTo(40, 102, 72, 138, 58, 182);
+      goldRelief(p, 1.6, 0.66);
+    }
+
+    goldRelief(mkAcanthus(112, 236, 78, Math.PI * 0.35), 1.8, 0.78);
+    goldRelief(mkAcanthus(182, 268, 66, Math.PI * 0.42), 1.6, 0.74);
+    goldRelief(mkAcanthus(70, 292, 60, Math.PI * 0.28), 1.5, 0.7);
+    goldRelief(mkAcanthus(246, 78, 56, Math.PI * 0.06), 1.5, 0.72);
+    goldRelief(mkAcanthus(120, 84, 52, Math.PI * 0.88), 1.4, 0.68);
+
+    for (let i = 0; i <= 8; i++) {
+      const a = Math.PI * 0.12 + (Math.PI * 0.5) * (i / 8);
+      const px = 138 + Math.cos(a) * 148;
+      const py = 148 + Math.sin(a) * 148;
+      if (px < safeL - 16 && py < safeT - 16) {
+        pearl(px, py, 4.4, 0.86);
+      }
+    }
+
+    {
+      const p = new Path2D();
+      p.moveTo(30, 30);
+      p.bezierCurveTo(100, 60, 180, 44, 240, 96);
+      goldThin(p, 0.8, 0.45);
+    }
+
+    pearl(58, 58, 6.2, 0.92);
+
+    ctx.restore();
+  };
+  cornerFloral(-1);
+  cornerFloral(1);
+
+  // 顶带与侧带衔接装饰
+  {
+    const p = new Path2D();
+    p.moveTo(72, safeT - 26);
+    p.bezierCurveTo(50, safeT - 90, 96, safeT - 130, 136, safeT - 98);
+    p.bezierCurveTo(170, safeT - 68, 146, safeT - 24, 112, safeT - 46);
+    goldRelief(p, 1.6, 0.68);
+  }
+  {
+    ctx.save();
+    ctx.translate(width, 0);
+    ctx.scale(-1, 1);
+    const p = new Path2D();
+    p.moveTo(72, safeT - 26);
+    p.bezierCurveTo(50, safeT - 90, 96, safeT - 130, 136, safeT - 98);
+    p.bezierCurveTo(170, safeT - 68, 146, safeT - 24, 112, safeT - 46);
+    goldRelief(p, 1.6, 0.68);
+    ctx.restore();
+  }
+};
+
+drawTop();
+
+// 底部镜像
+ctx.save();
+ctx.translate(0, height);
+ctx.scale(1, -1);
+drawTop();
+ctx.restore();
+
+// ===== 左侧装饰 =====
+const drawLeft = () => {
+  // 主藤蔓
+  {
+    const p = new Path2D();
+    const x0 = 104;
+    p.moveTo(x0, safeT - 26);
+    for (let i = 0; i < 8; i++) {
+      const y0 = safeT - 26 + i * 182;
+      const y1 = y0 + 91;
+      const y2 = y0 + 182;
+      const sw = (i % 2 === 0) ? 60 : -60;
+      p.bezierCurveTo(x0 + sw, y0 + 58, x0 + sw, y1, x0, y1);
+      p.bezierCurveTo(x0 - sw, y1, x0 - sw, y2 - 58, x0, y2);
+    }
+    goldRelief(p, 2.4, 0.86);
+  }
+
+  // 卷草链
+  const nScrolls = 7;
+  for (let i = 0; i < nScrolls; i++) {
+    const y = safeT + 56 + i * 182;
+    const sw = (i % 2 === 0) ? 1 : -1;
+    {
+      const p = new Path2D();
+      p.moveTo(104, y);
+      p.bezierCurveTo(104 + sw * 72, y - 32, 104 + sw * 96, y + 42, 104 + sw * 32, y + 52);
+      p.bezierCurveTo(104 + sw * -20, y + 58, 104 + sw * -10, y + 10, 104 + sw * 22, y + 10);
+      goldRelief(p, 2.0, 0.78);
+    }
+    goldRelief(mkSpiral(104 + sw * 58, y + 4, 32, 4, Math.PI * 0.2, Math.PI * 2.22, 50), 1.4, 0.62);
+    goldRelief(mkAcanthus(104 - sw * 34, y + 42, 52, sw > 0 ? Math.PI * 0.9 : Math.PI * 0.1), 1.4, 0.66);
+  }
+
+  // 边饰珍珠串
+  for (let i = 0; i < 22; i++) {
+    const y = safeT + 30 + i * 56;
+    if (y > safeT && y < safeB) {
+      pearl(46 + (i % 2) * 10, y, 3.2, 0.72);
+    }
+  }
+
+  // 极细金线
+  {
+    const p = new Path2D();
+    p.moveTo(16, safeT - 20);
+    p.bezierCurveTo(64, safeT + 180, 26, safeT + 500, 56, safeT + 820);
+    p.bezierCurveTo(76, safeT + 1060, 30, safeT + 1180, 46, safeB + 20);
+    goldThin(p, 0.8, 0.36);
+  }
+  {
+    const p = new Path2D();
+    p.moveTo(28, safeT + 60);
+    p.bezierCurveTo(68, safeT + 260, 38, safeT + 580, 62, safeT + 900);
+    p.bezierCurveTo(78, safeT + 1120, 46, safeT + 1260, 58, safeB - 20);
+    goldThin(p, 0.6, 0.26);
+  }
+
+  // 中部主卷草
+  {
+    const p = new Path2D();
+    const midY = (safeT + safeB) / 2;
+    p.moveTo(70, midY - 180);
+    p.bezierCurveTo(150, midY - 130, 176, midY - 40, 118, midY + 20);
+    p.bezierCurveTo(62, midY + 78, 74, midY + 158, 122, midY + 172);
+    goldRelief(p, 1.8, 0.7);
+  }
+};
+
+drawLeft();
+
+// 右侧镜像
+ctx.save();
+ctx.translate(width, 0);
+ctx.scale(-1, 1);
+drawLeft();
+ctx.restore();
+
+// ===== 内框双线 =====
+{
+  const offset1 = 22;
+  const p1 = new Path2D();
+  p1.rect(safeL - offset1, safeT - offset1, (safeR - safeL) + offset1 * 2, (safeB - safeT) + offset1 * 2);
+  goldRelief(p1, 2.0, 0.72);
+
+  const offset2 = 44;
+  const p2 = new Path2D();
+  p2.rect(safeL - offset2, safeT - offset2, (safeR - safeL) + offset2 * 2, (safeB - safeT) + offset2 * 2);
+  goldRelief(p2, 1.0, 0.48);
+
+  const offset3 = 58;
+  const p3 = new Path2D();
+  p3.rect(safeL - offset3, safeT - offset3, (safeR - safeL) + offset3 * 2, (safeB - safeT) + offset3 * 2);
+  goldThin(p3, 0.7, 0.34);
+
+  const corners = [
+    [safeL - offset1, safeT - offset1],
+    [safeR + offset1, safeT - offset1],
+    [safeL - offset1, safeB + offset1],
+    [safeR + offset1, safeB + offset1]
+  ];
+  for (const [x, y] of corners) {
+    const sq = new Path2D();
+    sq.rect(x - 12, y - 12, 24, 24);
+    goldRelief(sq, 1.2, 0.7);
+    pearl(x, y, 4.2, 0.86);
+  }
+}
+
+ctx.restore(); // 结束安全区裁剪
+
+// ===== 全画布金箔 =====
+for (let i = 0; i < 360; i++) {
+  const x = rng() * width;
+  const y = rng() * height;
+  const inSafe = x > safeL && x < safeR && y > safeT && y < safeB;
+  if (inSafe && rng() > 0.08) continue;
+  const r = 0.7 + rng() * 2.4;
+  const a = 0.18 + rng() * 0.55;
+  ctx.save();
+  ctx.globalAlpha = a;
+  ctx.fillStyle = rng() > 0.5 ? G.champagne : G.rose;
+  ctx.beginPath();
+  ctx.arc(x, y, r, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
+// ===== 星芒（装饰带密集）=====
+for (let i = 0; i < 18; i++) {
+  const x = rng() * width;
+  const y = rng() * height;
+  const inSafe = x > safeL - 10 && x < safeR + 10 && y > safeT - 10 && y < safeB + 10;
+  if (inSafe) continue;
+  const r = 12 + rng() * 26;
+  const a = 0.4 + rng() * 0.45;
+  star(x, y, r, a);
+}
+
+// ===== 最终暗角 =====
+{
+  const v = ctx.createRadialGradient(
+    width * 0.5, height * 0.48, Math.min(width, height) * 0.36,
+    width * 0.5, height * 0.5, Math.max(width, height) * 0.86
+  );
+  v.addColorStop(0, 'rgba(0, 0, 0, 0)');
+  v.addColorStop(0.62, 'rgba(0, 0, 0, 0.07)');
+  v.addColorStop(1, 'rgba(0, 0, 0, 0.24)');
+  ctx.fillStyle = v;
+  ctx.fillRect(0, 0, width, height);
+}
+
+// ===== 细腻胶片颗粒 =====
+{
+  const grainRng = makeRng(987654321);
+  const imgData = ctx.getImageData(0, 0, width, height);
+  const px = imgData.data;
+  for (let i = 0; i < px.length; i += 4) {
+    const v = (grainRng() - 0.5) * 20;
+    px[i] = Math.min(255, Math.max(0, px[i] + v));
+    px[i + 1] = Math.min(255, Math.max(0, px[i + 1] + v));
+    px[i + 2] = Math.min(255, Math.max(0, px[i + 2] + v));
+  }
+  ctx.putImageData(imgData, 0, 0);
+}
