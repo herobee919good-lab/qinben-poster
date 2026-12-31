@@ -15623,6 +15623,7 @@ if (typeof module === "object" && typeof module.exports === "object") Object.ass
         }
         if (els.updateDialog) {
           els.updateDialog.addEventListener('close', () => {
+            if (els.updateDialog.open) return;
             pendingUpdateManifest = null;
             if (els.checkUpdateBtn) els.checkUpdateBtn.focus({ preventScroll: true });
           });
