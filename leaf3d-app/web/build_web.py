@@ -29,6 +29,8 @@ def require(condition: bool, message: str) -> None:
 
 
 def main() -> int:
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     require(SOURCE.is_file(), f"root HTML not found: {SOURCE}")
     require(ADAPTER.is_file(), f"Android adapter not found: {ADAPTER}")
 
