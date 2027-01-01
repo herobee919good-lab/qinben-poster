@@ -1,6 +1,6 @@
 # 《植物亲本画报》项目进度 NOTES
 
-> 更新日期：2026-12-31（v0.6.0 GitHub Releases + Pages 自动更新；Android 强制更新、桌面手动检查）  
+> 更新日期：2027-01-02（补充“安装后系统仍显示 0.5.5”的反馈与解决确认；v0.6.0 产物与发布流程未改）  
 > 项目目录：`D:\ai项目 花柱画报`（DSH 工作区标题「ai项目 花烛画报」与磁盘目录名不同，目录名不要擅自修改）  
 > 当前网页成品：[亲本画报.html](亲本画报.html)，**854,817 字节、16,894 行**  
 > 网页成品 SHA-256：`69b032fc91d6d8b895d1cdb902c9fc8546f1988a50113f6fa9c48fc381e68340`  
@@ -28,6 +28,13 @@
 - 强制更新实测：用同签名、更新逻辑相同的本地调试测试包 `versionCode 10`（不发布）预置 2 条母本拓印记录后启动，正式 Pages `latest.json` 触发标题「需要更新到 v0.6.0」的不可取消原生界面（仅「立即更新」，无「稍后」）；按返回键后界面仍在且 MainActivity 保持前台。点击「立即更新」经系统 `DownloadManager` 下载 485,168 字节的正式 APK；网络通过校验后应用显示「更新已下载」并提示哈希/版本/签名校验通过，点「安装更新」→ 系统安装器「Do you want to update this app?」→「Update」。安装后系统 versionCode 11、非 debuggable（官方 Release），随后用同签名调试包检查 IndexedDB：2 条母本拓印记录仍为 2 条，数据保留。强制界面截图 `test-artifacts/update-force-dialog.png`、UI XML `test-artifacts/update-force-dialog-ui.xml`。
 - 模拟器环境注意：默认网络因无法访问 Google 探测服务被 Android 标为 `PARTIAL_CONNECTIVITY`，`DownloadManager` 会等待网络通过验证（应用进度停在「正在下载 0 B」）；在测试模拟器关闭 captive portal 探测并重新连接后网络变为 `VALIDATED`，下载立即完成。真机正常已验证网络不受此影响；应用未另设下载超时，这是后续可优化点。
 - 桌面端真实 Pages 检查：本地 `亲本画报.html` 无网络拦截打开后点击「检查更新」，只请求 `https://herobee919good-lab.github.io/qinben-poster/latest.js?ts=...` 并提示「已是最新版本」，无弹层、无页面错误。新版本提示与下载链接由 `tests/run-update-check.mjs`（13/13）拦截模拟验证。
+
+### 用户反馈：安装后系统应用信息仍显示 0.5.5（2027-01-02，已由用户确认解决）
+
+- **用户反馈**：用户指向根目录 `植物亲本画报-v0.6.0.apk`，称安装完成后在手机「设置 → 应用 → 植物亲本画报」的版本信息里仍显示 **0.5.5**（不是仅安装器弹窗显示旧版）。
+- **文件复核**：再次核对本地该 APK 为 485,168 字节、`versionName=0.6.0`、`versionCode=11`、SHA-256 `7ae75b87f579052b990d79d3ed66072ed3815ca5d8fca2d7f5eeefcba72d90f7`，与 GitHub Release 和 Pages 清单一致；v0.5.5 为 468,785 字节、code10、SHA-256 `652ebf69…1cedec`。两个 APK 包名均为 `com.jiawei.qinben3d`，签名证书均为 `c28abf60…8d8b3`，Androidbox 上 v0.6.0 覆盖 v0.5.5 后系统显示 0.6.0 / code11，说明本地构建与覆盖安装链路本身正常。
+- **排查建议**：请用户核对手机上实际打开的文件大小（旧 468,785 / 新 485,168 字节）和文件名、安装器最后是否提示“应用已安装”、是否删除过手机中的旧 APK、是否存在应用分身/多用户/两个同名应用；并再次提醒**只覆盖安装，不卸载旧 App**，以免丢失本机 LOGO 与拓印数据。模拟器用文件管理器打开新包时安装器仅显示“Do you want to update this app?”，不同厂商安装器是否显示版本不可一概而论，因此不能只凭安装器页面判断实际安装的是哪个包。
+- **结果**：用户随后回复「已解决」。根因未进一步说明，未确认最终是旧安装包、传输/选文件问题、安装未完成还是设备侧缓存；本轮没有修改 HTML、构建脚本、APK、GitHub Release 或 Pages 产物。若再次出现，应先以手机系统应用信息里的包名/`versionCode` 与安装日志确认实际安装的 APK，再决定是否修复。
 
 ## 一、项目概览与当前状态
 
